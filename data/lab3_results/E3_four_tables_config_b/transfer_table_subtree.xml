@@ -1,0 +1,165 @@
+<root BTCPP_format="4">
+  <!-- Reusable single-table transfer subtree with bounded retries, footprint switching,
+       stationary checks, fresh lift joint feedback, and slot state management. -->
+  <BehaviorTree ID="TransferTable">
+    <Fallback name="TransferWithFailureHandler">
+      <Sequence name="TransferSequence">
+        <ReserveJobSlot
+          table_id="{table_id}"
+          slot_id="{slot_id}"
+          completed_ids="{completed_ids}"
+          slot_states="{slot_states}"
+          job_status="{job_status}"
+          failure_reason="{failure_reason}"/>
+
+        <!-- Ensure empty geometry is active before approaching pickup -->
+        <UpdateFootprint
+          table_id="{table_id}"
+          phase="pre_pickup_empty"
+          mode="empty"
+          timeout_sec="8.0"
+          failure_reason="{failure_reason}"/>
+
+        <!-- Approach broadside north of table, then move underneath table center -->
+        <RetryUntilSuccessful num_attempts="2" name="RetryApproach">
+          <NavigateToPoseLeaf
+            goal="{approach_pose}"
+            leg_name="approach_pickup"
+            table_id="{table_id}"
+            timeout_sec="120.0"
+            failure_reason="{failure_reason}"/>
+        </RetryUntilSuccessful>
+
+        <RetryUntilSuccessful num_attempts="2" name="RetryPickupPose">
+          <NavigateToPoseLeaf
+            goal="{pickup_pose}"
+            leg_name="enter_under_table"
+            table_id="{table_id}"
+            timeout_sec="90.0"
+            failure_reason="{failure_reason}"/>
+        </RetryUntilSuccessful>
+
+        <VerifyStopped
+          table_id="{table_id}"
+          phase="pickup_stop"
+          max_lin_vel="0.02"
+          max_ang_vel="0.04"
+          settle_sec="0.4"
+          timeout_sec="8.0"
+          failure_reason="{failure_reason}"/>
+
+        <!-- Raise lift and confirm fresh lift_joint feedback -->
+        <RetryUntilSuccessful num_attempts="2" name="RetryRaiseLift">
+          <OperateLift
+            table_id="{table_id}"
+            phase="pickup_raise"
+            target_height="0.115"
+            tolerance="0.018"
+            hold_sec="0.5"
+            timeout_sec="12.0"
+            expected_payload_state="loaded"
+            payload_state="{payload_state}"
+            failure_reason="{failure_reason}"/>
+        </RetryUntilSuccessful>
+
+        <CheckPayloadState expected="loaded" actual="{payload_state}"/>
+
+        <!-- Apply and confirm loaded geometry in both costmaps before transport -->
+        <UpdateFootprint
+          table_id="{table_id}"
+          phase="pickup_loaded"
+          mode="loaded"
+          timeout_sec="8.0"
+          failure_reason="{failure_reason}"/>
+
+        <!-- Transport loaded to aisle staging pose, then straight into destination slot -->
+        <RetryUntilSuccessful num_attempts="2" name="RetryPreDropoff">
+          <NavigateToPoseLeaf
+            goal="{pre_dropoff_pose}"
+            leg_name="transport_to_aisle"
+            table_id="{table_id}"
+            timeout_sec="150.0"
+            failure_reason="{failure_reason}"/>
+        </RetryUntilSuccessful>
+
+        <RetryUntilSuccessful num_attempts="2" name="RetryDropoffPose">
+          <NavigateToPoseLeaf
+            goal="{dropoff_pose}"
+            leg_name="enter_dropoff_slot"
+            table_id="{table_id}"
+            timeout_sec="120.0"
+            failure_reason="{failure_reason}"/>
+        </RetryUntilSuccessful>
+
+        <VerifyStopped
+          table_id="{table_id}"
+          phase="dropoff_stop"
+          max_lin_vel="0.02"
+          max_ang_vel="0.04"
+          settle_sec="0.4"
+          timeout_sec="8.0"
+          failure_reason="{failure_reason}"/>
+
+        <!-- Lower lift and confirm release via fresh lift_joint feedback -->
+        <RetryUntilSuccessful num_attempts="2" name="RetryLowerLift">
+          <OperateLift
+            table_id="{table_id}"
+            phase="dropoff_lower"
+            target_height="0.012"
+            tolerance="0.015"
+            hold_sec="0.5"
+            timeout_sec="12.0"
+            expected_payload_state="empty"
+            payload_state="{payload_state}"
+            failure_reason="{failure_reason}"/>
+        </RetryUntilSuccessful>
+
+        <CheckPayloadState expected="empty" actual="{payload_state}"/>
+
+        <!-- Restore and confirm empty geometry before withdrawing -->
+        <UpdateFootprint
+          table_id="{table_id}"
+          phase="dropoff_empty"
+          mode="empty"
+          timeout_sec="8.0"
+          failure_reason="{failure_reason}"/>
+
+        <!-- Withdraw cleanly to exit pose -->
+        <RetryUntilSuccessful num_attempts="2" name="RetryExitPose">
+          <NavigateToPoseLeaf
+            goal="{exit_pose}"
+            leg_name="withdraw_exit"
+            table_id="{table_id}"
+            timeout_sec="90.0"
+            failure_reason="{failure_reason}"/>
+        </RetryUntilSuccessful>
+
+        <VerifyStopped
+          table_id="{table_id}"
+          phase="exit"
+          max_lin_vel="0.02"
+          max_ang_vel="0.04"
+          settle_sec="0.4"
+          timeout_sec="8.0"
+          failure_reason="{failure_reason}"/>
+
+        <!-- Retain occupied slot and record job completion -->
+        <CommitDelivery
+          table_id="{table_id}"
+          slot_id="{slot_id}"
+          completed_ids="{completed_ids}"
+          slot_states="{slot_states}"
+          job_status="{job_status}"/>
+      </Sequence>
+
+      <ForceFailure name="PropagateTransferFailure">
+        <RecordJobFailure
+          table_id="{table_id}"
+          slot_id="{slot_id}"
+          failure_reason="{failure_reason}"
+          slot_states="{slot_states}"
+          job_status="{job_status}"/>
+      </ForceFailure>
+    </Fallback>
+  </BehaviorTree>
+</root>

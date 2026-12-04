@@ -1,0 +1,92 @@
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <Sequence name="FourTableContinuousMission">
+      <ValidateAndInitMission
+        job_count="4"
+        payload_state="{payload_state}"
+        completed_ids="{completed_ids}"
+        slot_states="{slot_states}"
+        job_status="{job_status}"
+        failure_reason="{failure_reason}"
+        home_pose="{home_pose}"/>
+
+      <Sequence name="TransportFourTables">
+        <SubTree ID="TransferTable"
+          table_id="T1"
+          slot_id="Z1_A"
+          approach_pose="{t1_approach}"
+          pickup_pose="{t1_pickup}"
+          pre_dropoff_pose="{z1a_pre_drop}"
+          dropoff_pose="{z1a_drop}"
+          exit_pose="{z1a_exit}"
+          payload_state="{payload_state}"
+          completed_ids="{completed_ids}"
+          slot_states="{slot_states}"
+          job_status="{job_status}"
+          failure_reason="{failure_reason}"/>
+
+        <SubTree ID="TransferTable"
+          table_id="T2"
+          slot_id="Z2_A"
+          approach_pose="{t2_approach}"
+          pickup_pose="{t2_pickup}"
+          pre_dropoff_pose="{z2a_pre_drop}"
+          dropoff_pose="{z2a_drop}"
+          exit_pose="{z2a_exit}"
+          payload_state="{payload_state}"
+          completed_ids="{completed_ids}"
+          slot_states="{slot_states}"
+          job_status="{job_status}"
+          failure_reason="{failure_reason}"/>
+
+        <SubTree ID="TransferTable"
+          table_id="T3"
+          slot_id="Z1_B"
+          approach_pose="{t3_approach}"
+          pickup_pose="{t3_pickup}"
+          pre_dropoff_pose="{z1b_pre_drop}"
+          dropoff_pose="{z1b_drop}"
+          exit_pose="{z1b_exit}"
+          payload_state="{payload_state}"
+          completed_ids="{completed_ids}"
+          slot_states="{slot_states}"
+          job_status="{job_status}"
+          failure_reason="{failure_reason}"/>
+
+        <SubTree ID="TransferTable"
+          table_id="T4"
+          slot_id="Z2_B"
+          approach_pose="{t4_approach}"
+          pickup_pose="{t4_pickup}"
+          pre_dropoff_pose="{z2b_pre_drop}"
+          dropoff_pose="{z2b_drop}"
+          exit_pose="{z2b_exit}"
+          payload_state="{payload_state}"
+          completed_ids="{completed_ids}"
+          slot_states="{slot_states}"
+          job_status="{job_status}"
+          failure_reason="{failure_reason}"/>
+      </Sequence>
+
+      <RetryUntilSuccessful num_attempts="2" name="RetryReturnHome">
+        <NavigateToPoseLeaf
+          goal="{home_pose}"
+          leg_name="return_home"
+          table_id=""
+          timeout_sec="120.0"
+          failure_reason="{failure_reason}"/>
+      </RetryUntilSuccessful>
+
+      <VerifyStopped
+        table_id=""
+        phase="home_final_stop"
+        max_lin_vel="0.02"
+        max_ang_vel="0.04"
+        settle_sec="0.5"
+        timeout_sec="8.0"
+        failure_reason="{failure_reason}"/>
+
+      <RecordHomeReached payload_state="{payload_state}"/>
+    </Sequence>
+  </BehaviorTree>
+</root>

@@ -1,0 +1,242 @@
+{
+  "record_type": "physical_verification_gazebo_ground_truth",
+  "active_jobs_checked": 4,
+  "all_tables_physically_valid": false,
+  "zone_table_counts": {
+    "Z1": 0,
+    "Z2": 0
+  },
+  "min_pairwise_clearance_m": 0.9484,
+  "robot_pose": {
+    "x": 3.8637,
+    "y": 0.5746,
+    "z": 0.0003,
+    "yaw": -1.6125,
+    "roll": -0.0,
+    "pitch": -0.0
+  },
+  "robot_home_position_error_m": 3.068,
+  "tables": [
+    {
+      "table_id": "T1",
+      "gazebo_model": "pallet0",
+      "slot_id": "Z1_A",
+      "zone_id": "Z1",
+      "pose": {
+        "x": 3.84,
+        "y": 0.5794,
+        "z": 0.0809,
+        "yaw": -0.0,
+        "roll": -0.0,
+        "pitch": 0.0
+      },
+      "outline_aabb": {
+        "x_min": 2.83,
+        "x_max": 4.85,
+        "y_min": 0.1594,
+        "y_max": 0.9994
+      },
+      "inside_inner_border": false,
+      "inside_outer_border": false,
+      "min_inner_margin_m": -4.476,
+      "on_floor_upright": false,
+      "dropoff_center_error_m": 7.3439
+    },
+    {
+      "table_id": "T2",
+      "gazebo_model": "pallet3",
+      "slot_id": "Z2_A",
+      "zone_id": "Z2",
+      "pose": {
+        "x": 3.84,
+        "y": -1.2427,
+        "z": 0.0003,
+        "yaw": -0.0,
+        "roll": 0.0,
+        "pitch": -0.0
+      },
+      "outline_aabb": {
+        "x_min": 2.83,
+        "x_max": 4.85,
+        "y_min": -1.6627,
+        "y_max": -0.8227
+      },
+      "inside_inner_border": false,
+      "inside_outer_border": false,
+      "min_inner_margin_m": -4.476,
+      "on_floor_upright": true,
+      "dropoff_center_error_m": 5.6716
+    },
+    {
+      "table_id": "T3",
+      "gazebo_model": "pallet4",
+      "slot_id": "Z1_B",
+      "zone_id": "Z1",
+      "pose": {
+        "x": 3.84,
+        "y": -3.0386,
+        "z": 0.0003,
+        "yaw": -0.0,
+        "roll": 0.0,
+        "pitch": -0.0
+      },
+      "outline_aabb": {
+        "x_min": 2.83,
+        "x_max": 4.85,
+        "y_min": -3.4586,
+        "y_max": -2.6186
+      },
+      "inside_inner_border": false,
+      "inside_outer_border": false,
+      "min_inner_margin_m": -4.476,
+      "on_floor_upright": true,
+      "dropoff_center_error_m": 4.4873
+    },
+    {
+      "table_id": "T4",
+      "gazebo_model": "pallet1",
+      "slot_id": "Z2_B",
+      "zone_id": "Z2",
+      "pose": {
+        "x": 3.84,
+        "y": -4.827,
+        "z": 0.0003,
+        "yaw": -0.0,
+        "roll": 0.0,
+        "pitch": -0.0
+      },
+      "outline_aabb": {
+        "x_min": 2.83,
+        "x_max": 4.85,
+        "y_min": -5.247,
+        "y_max": -4.407
+      },
+      "inside_inner_border": false,
+      "inside_outer_border": false,
+      "min_inner_margin_m": -4.476,
+      "on_floor_upright": true,
+      "dropoff_center_error_m": 5.8812
+    }
+  ],
+  "pairwise_clearances": [
+    {
+      "pair": "T1(Z1_A)<->T2(Z2_A)",
+      "clearance_m": 0.9821
+    },
+    {
+      "pair": "T1(Z1_A)<->T3(Z1_B)",
+      "clearance_m": 2.778
+    },
+    {
+      "pair": "T1(Z1_A)<->T4(Z2_B)",
+      "clearance_m": 4.5664
+    },
+    {
+      "pair": "T2(Z2_A)<->T3(Z1_B)",
+      "clearance_m": 0.9559
+    },
+    {
+      "pair": "T2(Z2_A)<->T4(Z2_B)",
+      "clearance_m": 2.7443
+    },
+    {
+      "pair": "T3(Z1_B)<->T4(Z2_B)",
+      "clearance_m": 0.9484
+    }
+  ],
+  "physical_motion_summary": {
+    "T1": {
+      "gazebo_model": "pallet0",
+      "samples": 33,
+      "initial_pose": {
+        "x": 3.84,
+        "y": 0.5794,
+        "z": 0.0003,
+        "yaw": -0.0,
+        "roll": 0.0,
+        "pitch": -0.0
+      },
+      "final_pose": {
+        "x": 3.84,
+        "y": 0.5794,
+        "z": 0.0809,
+        "yaw": -0.0,
+        "roll": -0.0,
+        "pitch": 0.0
+      },
+      "max_lifted_z_m": 0.0809,
+      "total_xy_displacement_m": 0.0,
+      "max_tilt_rad": 0.0
+    },
+    "T2": {
+      "gazebo_model": "pallet3",
+      "samples": 33,
+      "initial_pose": {
+        "x": 3.84,
+        "y": -1.2427,
+        "z": 0.0003,
+        "yaw": -0.0,
+        "roll": 0.0,
+        "pitch": -0.0
+      },
+      "final_pose": {
+        "x": 3.84,
+        "y": -1.2427,
+        "z": 0.0003,
+        "yaw": -0.0,
+        "roll": 0.0,
+        "pitch": -0.0
+      },
+      "max_lifted_z_m": 0.0003,
+      "total_xy_displacement_m": 0.0,
+      "max_tilt_rad": 0.0
+    },
+    "T3": {
+      "gazebo_model": "pallet4",
+      "samples": 33,
+      "initial_pose": {
+        "x": 3.84,
+        "y": -3.0386,
+        "z": 0.0003,
+        "yaw": -0.0,
+        "roll": 0.0,
+        "pitch": -0.0
+      },
+      "final_pose": {
+        "x": 3.84,
+        "y": -3.0386,
+        "z": 0.0003,
+        "yaw": -0.0,
+        "roll": 0.0,
+        "pitch": -0.0
+      },
+      "max_lifted_z_m": 0.0003,
+      "total_xy_displacement_m": 0.0,
+      "max_tilt_rad": 0.0
+    },
+    "T4": {
+      "gazebo_model": "pallet1",
+      "samples": 33,
+      "initial_pose": {
+        "x": 3.84,
+        "y": -4.827,
+        "z": 0.0003,
+        "yaw": -0.0,
+        "roll": 0.0,
+        "pitch": -0.0
+      },
+      "final_pose": {
+        "x": 3.84,
+        "y": -4.827,
+        "z": 0.0003,
+        "yaw": -0.0,
+        "roll": 0.0,
+        "pitch": -0.0
+      },
+      "max_lifted_z_m": 0.0003,
+      "total_xy_displacement_m": 0.0,
+      "max_tilt_rad": 0.0
+    }
+  },
+  "trajectory_samples_count": 33
+}

@@ -1,0 +1,73 @@
+{
+  "record_type": "physical_verification_gazebo_ground_truth",
+  "active_jobs_checked": 1,
+  "all_tables_physically_valid": true,
+  "zone_table_counts": {
+    "Z1": 1,
+    "Z2": 0
+  },
+  "min_pairwise_clearance_m": null,
+  "robot_pose": {
+    "x": 0.9374,
+    "y": -0.0449,
+    "z": 0.0003,
+    "yaw": -0.0638,
+    "roll": 0.0,
+    "pitch": -0.0
+  },
+  "robot_home_position_error_m": 0.0983,
+  "tables": [
+    {
+      "table_id": "T1",
+      "gazebo_model": "pallet0",
+      "slot_id": "Z1_A",
+      "zone_id": "Z1",
+      "pose": {
+        "x": -1.7238,
+        "y": -4.0434,
+        "z": 0.0003,
+        "yaw": -1.6657,
+        "roll": -0.0,
+        "pitch": 0.0
+      },
+      "outline_aabb": {
+        "x_min": -2.2376,
+        "x_max": -1.21,
+        "y_min": -5.0887,
+        "y_max": -2.9981
+      },
+      "inside_inner_border": true,
+      "inside_outer_border": true,
+      "min_inner_margin_m": 0.2444,
+      "on_floor_upright": true,
+      "dropoff_center_error_m": 0.1116
+    }
+  ],
+  "pairwise_clearances": [],
+  "physical_motion_summary": {
+    "T1": {
+      "gazebo_model": "pallet0",
+      "samples": 106,
+      "initial_pose": {
+        "x": 3.84,
+        "y": 0.5794,
+        "z": 0.0003,
+        "yaw": -0.0,
+        "roll": 0.0,
+        "pitch": -0.0
+      },
+      "final_pose": {
+        "x": -1.7238,
+        "y": -4.0434,
+        "z": 0.0003,
+        "yaw": -1.6657,
+        "roll": -0.0,
+        "pitch": 0.0
+      },
+      "max_lifted_z_m": 0.0893,
+      "total_xy_displacement_m": 7.2337,
+      "max_tilt_rad": 0.0
+    }
+  },
+  "trajectory_samples_count": 106
+}

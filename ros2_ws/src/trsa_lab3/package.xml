@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>trsa_lab3</name>
+  <version>1.0.0</version>
+  <description>TRSA Lab 3: Warehouse Table Transport with BehaviorTree.CPP and Nav2.</description>
+  <maintainer email="rafael@fct.unl.pt">TRSA Student Group</maintainer>
+  <license>GPL-3.0-or-later</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>rclcpp</depend>
+  <depend>rclcpp_action</depend>
+  <depend>ament_index_cpp</depend>
+  <depend>behaviortree_cpp</depend>
+  <depend>geometry_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>nav2_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>rosgraph_msgs</depend>
+  <depend>tf2</depend>
+  <depend>tf2_geometry_msgs</depend>
+  <depend>yaml-cpp</depend>
+
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>trsa_lab2</exec_depend>
+  <exec_depend>trsa_warehouse</exec_depend>
+  <exec_depend>nav2_bringup</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

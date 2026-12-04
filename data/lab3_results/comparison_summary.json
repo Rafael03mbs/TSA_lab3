@@ -1,0 +1,46 @@
+{
+  "E1": {
+    "mission_status": "completed",
+    "duration_s": 117.05,
+    "completed_count": 1,
+    "nav_retries": 0,
+    "all_physically_valid": true,
+    "min_pairwise_clearance_m": null,
+    "home_err_m": 0.0983,
+    "mean_dropoff_err_m": 0.1116,
+    "min_inner_margin_m": 0.2444
+  },
+  "E2_A": {
+    "mission_status": "completed",
+    "duration_s": 330.17,
+    "completed_count": 4,
+    "nav_retries": 0,
+    "all_physically_valid": true,
+    "min_pairwise_clearance_m": 0.3628,
+    "home_err_m": 0.1398,
+    "mean_dropoff_err_m": 0.0982,
+    "min_inner_margin_m": 0.2696
+  },
+  "Cancel": {
+    "mission_status": "canceled",
+    "duration_s": 30.99,
+    "completed_count": 0,
+    "nav_retries": 0,
+    "all_physically_valid": false,
+    "min_pairwise_clearance_m": 0.9484,
+    "home_err_m": 3.068,
+    "mean_dropoff_err_m": 5.846,
+    "min_inner_margin_m": -4.476
+  },
+  "E3_B": {
+    "mission_status": "completed",
+    "duration_s": 539.05,
+    "completed_count": 4,
+    "nav_retries": 0,
+    "all_physically_valid": true,
+    "min_pairwise_clearance_m": 0.1776,
+    "home_err_m": 0.1063,
+    "mean_dropoff_err_m": 0.1674,
+    "min_inner_margin_m": 0.0943
+  }
+}

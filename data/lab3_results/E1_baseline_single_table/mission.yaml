@@ -1,0 +1,146 @@
+# Calibrated Lab 3 mission configuration in the saved Lab 2 SLAM map frame (`map`).
+# Zone boundaries measured from aws_robomaker_warehouse_GroundB_01 DAE and verified against warehouse_map.pgm.
+map_frame: "map"
+
+table_dimensions:
+  length_m: 2.02   # Outer span along table long axis (legs at +/-0.99 +/- 0.02)
+  width_m: 0.84    # Outer span along table short axis (legs at +/-0.40 +/- 0.02)
+
+validation:
+  min_slot_clearance_m: 0.20
+  min_zone_margin_m: 0.15
+
+lift:
+  up_m: 0.115
+  down_m: 0.012
+  tolerance_m: 0.018
+  hold_s: 0.5
+  timeout_s: 12.0
+  retry_limit: 2
+
+stop_check:
+  max_lin_vel_mps: 0.02
+  max_ang_vel_radps: 0.04
+  settle_s: 0.4
+  timeout_s: 8.0
+
+footprints:
+  # Empty logistic_robot base footprint in base_footprint frame
+  empty:
+    - [ 0.30,  0.29]
+    - [ 0.30, -0.29]
+    - [-0.35, -0.29]
+    - [-0.35,  0.29]
+  # Loaded robot + transversely carried rack table (broadside pickup: table 0.84m along X, 2.02m along Y)
+  # Slightly padded beyond table legs at (+/-0.40, +/-0.99) so ObstacleLayer footprint clearing removes carried legs.
+  loaded:
+    - [ 0.52,  1.12]
+    - [ 0.52, -1.12]
+    - [-0.52, -1.12]
+    - [-0.52,  1.12]
+  confirm_timeout_s: 8.0
+  confirm_tolerance_m: 0.08
+
+navigation:
+  goal_timeout_s: 150.0
+  retry_limit: 2
+
+# Calibrated home pose in the central corridor right beside the robot spawn (0,0), clear of Z2_B
+home_pose:
+  x: 0.85
+  y: 0.00
+  yaw: 0.0
+
+zones:
+  - id: "Z1"
+    # Left initially empty middle yellow square
+    inner:
+      x_min: -2.482
+      x_max:  0.374
+      y_min: -5.527
+      y_max: -2.672
+    outer:
+      x_min: -2.554
+      x_max:  0.446
+      y_min: -5.600
+      y_max: -2.600
+  - id: "Z2"
+    # Right initially empty middle yellow square
+    inner:
+      x_min: -2.482
+      x_max:  0.374
+      y_min: -2.305
+      y_max:  0.550
+    outer:
+      x_min: -2.554
+      x_max:  0.446
+      y_min: -2.377
+      y_max:  0.623
+
+# Four distinct tables picked north-to-south (broadside entry between 1.94m leg opening),
+# delivered to Z1_A, Z2_A (west slots first), then Z1_B, Z2_B (east slots second),
+# withdrawing straight east into the main aisle after each release.
+jobs:
+  - table_id: "T1"
+    gazebo_model: "pallet0"
+    slot_id: "Z1_A"
+    zone_id: "Z1"
+    bb_keys:
+      approach: "t1_approach"
+      pickup: "t1_pickup"
+      pre_dropoff: "z1a_pre_drop"
+      dropoff: "z1a_drop"
+      exit: "z1a_exit"
+    approach_pose:    { x:  3.84, y:  1.75, yaw: -1.5708 }
+    pickup_pose:      { x:  3.84, y:  0.58, yaw: -1.5708 }
+    pre_dropoff_pose: { x:  1.15, y: -4.10, yaw:  3.1416 }
+    dropoff_pose:     { x: -1.82, y: -4.10, yaw:  3.1416 }
+    exit_pose:        { x:  0.85, y: -4.10, yaw:  0.0 }
+
+  - table_id: "T2"
+    gazebo_model: "pallet3"
+    slot_id: "Z2_A"
+    zone_id: "Z2"
+    bb_keys:
+      approach: "t2_approach"
+      pickup: "t2_pickup"
+      pre_dropoff: "z2a_pre_drop"
+      dropoff: "z2a_drop"
+      exit: "z2a_exit"
+    approach_pose:    { x:  3.84, y:  0.10, yaw: -1.5708 }
+    pickup_pose:      { x:  3.84, y: -1.24, yaw: -1.5708 }
+    pre_dropoff_pose: { x:  1.15, y: -0.88, yaw:  3.1416 }
+    dropoff_pose:     { x: -1.82, y: -0.88, yaw:  3.1416 }
+    exit_pose:        { x:  0.85, y: -0.88, yaw:  0.0 }
+
+  - table_id: "T3"
+    gazebo_model: "pallet4"
+    slot_id: "Z1_B"
+    zone_id: "Z1"
+    bb_keys:
+      approach: "t3_approach"
+      pickup: "t3_pickup"
+      pre_dropoff: "z1b_pre_drop"
+      dropoff: "z1b_drop"
+      exit: "z1b_exit"
+    approach_pose:    { x:  3.84, y: -1.65, yaw: -1.5708 }
+    pickup_pose:      { x:  3.84, y: -3.04, yaw: -1.5708 }
+    pre_dropoff_pose: { x:  1.15, y: -4.10, yaw:  3.1416 }
+    dropoff_pose:     { x: -0.52, y: -4.10, yaw:  3.1416 }
+    exit_pose:        { x:  0.85, y: -4.10, yaw:  0.0 }
+
+  - table_id: "T4"
+    gazebo_model: "pallet1"
+    slot_id: "Z2_B"
+    zone_id: "Z2"
+    bb_keys:
+      approach: "t4_approach"
+      pickup: "t4_pickup"
+      pre_dropoff: "z2b_pre_drop"
+      dropoff: "z2b_drop"
+      exit: "z2b_exit"
+    approach_pose:    { x:  3.84, y: -3.45, yaw: -1.5708 }
+    pickup_pose:      { x:  3.84, y: -4.83, yaw: -1.5708 }
+    pre_dropoff_pose: { x:  1.15, y: -0.88, yaw:  3.1416 }
+    dropoff_pose:     { x: -0.52, y: -0.88, yaw:  3.1416 }
+    exit_pose:        { x:  0.85, y: -0.88, yaw:  0.0 }

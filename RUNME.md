@@ -1,216 +1,123 @@
-# RUNME — Reproducibility Guide (TRSA Lab 2)
+# RUNME — Reproducibility Guide (TRSA Lab 3)
 
-Este guia descreve os comandos exatos para compilar o *workspace*, validar o ambiente e reproduzir todas as tarefas (Tasks 1 a 5) e experiências controladas (**E1** a **E4**) do Laboratório 2 de **Tecnologias para Robótica e Sistemas Autónomos (TRSA)**.
+Este guia descreve todos os comandos para compilar o *workspace* `~/TSA_Lab3`, validar a alocação geométrica, executar as experiências **E1**, **E2**, **E3** (Config A vs Config B) e o traço de cancelamento controlado, efetuar a reposição completa da cena entre ensaios e inspecionar a *Behavior Tree* no **Groot2**.
 
 ---
 
-## 1. Preparação do Ambiente e Compilação
+## 1. Preparação do Ambiente e Compilação (Ubuntu 24.04 / ROS 2 Jazzy / WSL2)
 
-Em **todos** os terminais utilizados, carregar o ficheiro de ambiente na raiz do repositório:
+Em **todos** os terminais utilizados, carregar o ambiente na raiz do projeto:
 
 ```bash
-cd ~/TRSA_Lab2
+cd ~/TSA_Lab3
 source env.sh
 ```
 
-Para compilar o *workspace* ROS 2 (`trsa_warehouse` + `trsa_lab2`):
+Compilar todos os pacotes (`trsa_warehouse`, `trsa_lab2` e `trsa_lab3`):
 
 ```bash
-cd ~/TRSA_Lab2/ros2_ws
-colcon build --symlink-install
+cd ~/TSA_Lab3/ros2_ws
+colcon build --symlink-install --parallel-workers 2
 source install/local_setup.bash
 ```
 
-Validação estática do modelo URDF/SDF e das dependências instaladas:
+*(Caso os assets do Gazebo ainda não tenham sido descarregados neste clone, correr uma vez `python3 tools/fetch_assets.py --world all --robot holonomic --output ros2_ws/src/trsa_warehouse/assets_dl && cp -a ros2_ws/src/trsa_warehouse/assets_dl/* ros2_ws/src/trsa_warehouse/assets/ && rm -rf ros2_ws/src/trsa_warehouse/assets_dl` antes de compilar.)*
+
+Validação estática do simulador, do stack Nav2 e da alocação geométrica das 4 mesas (`Z1` e `Z2`):
 
 ```bash
 ros2 run trsa_warehouse validate_model
 ros2 run trsa_warehouse validate_navigation
+ros2 run trsa_lab3 mission_runner --ros-args -p validate_only:=true
 ```
 
 ---
 
-## 2. Task 1 — Simulação, Interfaces ROS e Teleoperação
+## 2. Procedimento de Arranque, Pose Inicial e Reposição Completa da Cena
 
-Iniciar o simulador Gazebo + RViz com o robô na pose inicial $(0, 0, 0)$:
+### 2.1 Ordem de Lançamento (Modo Interativo com Gazebo + RViz)
 
-```bash
-ros2 launch trsa_warehouse simulation.launch.py
-```
+1. **Terminal 1 — Bringup completo** (Gazebo Harmonic + `robot_state_publisher` + ponte ROS–Gazebo + EKF ativo + `map_server` com o mapa SLAM do Lab 2 `data/maps/warehouse_map.yaml` + AMCL + Nav2):
+   ```bash
+   cd ~/TSA_Lab3 && source env.sh
+   ros2 launch trsa_lab3 bringup.launch.py      nav_profile:=config_a      use_ekf:=true      odometry_source:=ekf      gui:=true      rviz:=true
+   ```
+   - Para a segunda configuração da **E3** (`SmacPlanner2D + DWBLocalPlanner`), substituir `nav_profile:=config_a` por `nav_profile:=config_b`.
 
-Num segundo terminal, verificar os tópicos, covariâncias e árvore de transformações (`odom -> base_footprint -> base_link -> ...`):
+2. **Verificação de prontidão e pose inicial (AMCL)**:
+   - O robô inicia fisicamente em `(0.0, 0.0, 0.0)` no mundo `warehouse1` e o `amcl.yaml` aplica automaticamente `set_initial_pose: true` em `(0.0, 0.0, 0.0)`.
+   - Confirmar num segundo terminal que `/navigate_to_pose`, o EKF, o AMCL e ambos os costmaps estão ativos:
+     ```bash
+     cd ~/TSA_Lab3 && source env.sh
+     ros2 run trsa_warehouse nav_check
+     ```
+   - Caso seja necessário ajustar manualmente a estimativa no RViz, usar **2D Pose Estimate** em `(0, 0, yaw=0)` (lembrando que o RViz altera apenas a estimativa de localização do AMCL e **não** reposiciona fisicamente o robô nem as mesas no Gazebo).
 
-```bash
-ros2 run trsa_warehouse check
-```
+3. **Terminal 2 — Verificação física independente (opcional em paralelo, recomendada para gravação de evidência)**:
+   ```bash
+   cd ~/TSA_Lab3 && source env.sh
+   ros2 run trsa_lab3 verify_tables.py      --mission-config "$TRSA_WS/install/trsa_lab3/share/trsa_lab3/config/mission.yaml"      --jobs 4      --output "$TRSA_ROOT/data/lab3_results/custom_run/physical_verification.json"      --watch --interval 1.0
+   ```
 
-Para teleoperar manualmente (nunca em simultâneo com o Nav2):
+4. **Terminal 3 — Arranque da Missão Behavior Tree (C++ `mission_runner`)**:
+   - **E1 (1 mesa: `T1 -> Z1_A` + regresso a *home*)**:
+     ```bash
+     cd ~/TSA_Lab3 && source env.sh
+     ros2 launch trsa_lab3 mission.launch.py        mission:=single_table        nav_profile:=config_a        run_dir:="$TRSA_ROOT/data/lab3_results/E1_interactive"        enable_groot2:=true        groot2_port:=1667
+     ```
+   - **E2 / E3 (missão contínua das 4 mesas: `T1->Z1_A`, `T2->Z2_A`, `T3->Z1_B`, `T4->Z2_B` + *home*)**:
+     ```bash
+     cd ~/TSA_Lab3 && source env.sh
+     ros2 launch trsa_lab3 mission.launch.py        mission:=four_tables        nav_profile:=config_a        run_dir:="$TRSA_ROOT/data/lab3_results/E2_interactive"        enable_groot2:=true        groot2_port:=1667
+     ```
 
-```bash
-ros2 run teleop_twist_keyboard teleop_twist_keyboard
-```
+### 2.2 Reposição Completa da Cena entre Ensaios Independentes
 
----
-
-## 3. Task 2 — SLAM Online e Gravação do Mapa
-
-Com a simulação a correr (`ros2 launch trsa_warehouse simulation.launch.py`), iniciar o `slam_toolbox` em modo *online async*:
-
-```bash
-ros2 launch trsa_lab2 mapping.launch.py
-```
-
-Ou usando diretamente o *bringup* integrado em modo de mapeamento sem Nav2:
-
-```bash
-ros2 launch trsa_lab2 bringup.launch.py mode:=mapping navigation:=false
-```
-
-Após percorrer o armazém por teleoperação, gravar o mapa em `data/maps/warehouse_map`:
-
-```bash
-ros2 run nav2_map_server map_saver_cli -f "$TRSA_ROOT/data/maps/warehouse_map"
-```
-
-Ficheiros gerados:
-- `data/maps/warehouse_map.yaml`
-- `data/maps/warehouse_map.pgm` (`280 x 416` células @ `0.05 m/célula`)
-
----
-
-## 4. Task 3 — Localização AMCL, Navegação Nav2 e Cliente de Rota
-
-### 4.1 Lançamento Modular (Wheel-only)
-
-Em terminais separados (após `source env.sh`):
+Nunca reiniciar a simulação nem mover mesas entre trabalhos dentro da mesma missão. **Entre ensaios independentes** (ex.: entre E1, E2 e E3), encerrar completamente todos os processos (`Ctrl+C` nos terminais ou o comando abaixo) e voltar a lançar o `bringup.launch.py`, garantindo que todas as 6 mesas (`pallet0..pallet5`) e o robô voltam exatamente às suas poses físicas iniciais:
 
 ```bash
-# Terminal 1: Simulador
-ros2 launch trsa_warehouse simulation.launch.py rviz_config:="$TRSA_WS/src/trsa_warehouse/config/navigation.rviz"
-
-# Terminal 2: Localização (map_server + AMCL com pose inicial em (0,0,0))
-ros2 launch trsa_lab2 localization.launch.py map:="$TRSA_ROOT/data/maps/warehouse_map.yaml"
-
-# Terminal 3: Stack Nav2 (8 servidores + collision_monitor como publicador final em /cmd_vel)
-ros2 launch trsa_lab2 navigation.launch.py
-
-# Terminal 4: Verificação de prontidão
-ros2 run trsa_warehouse nav_check --without-ekf
-```
-
-### 4.2 Execução da Rota de 4 Waypoints (`route_client`)
-
-A rota definida sobre o mapa gravado encontra-se em `data/route.yaml` (`frame_id: map`):
-1. `(-3.50, -7.50, yaw: 1.571)` — corredor inferior esquerdo
-2. `(-3.50,  6.50, yaw: 0.067)` — subida pelo corredor esquerdo até ao topo
-3. `( 0.84,  6.79, yaw: -1.215)` — topo central
-4. `( 5.78, -6.51, yaw: 2.382)` — corredor inferior direito
-
-Para executar a rota completa e guardar o resultado JSON:
-
-```bash
-ros2 run trsa_lab2 route_client \
-  --route "$TRSA_ROOT/data/route.yaml" \
-  --timeout 150.0 \
-  --output "$TRSA_ROOT/data/results/action_result.json"
+pkill -9 -f "mission_runner|verify_tables.py|gz sim|parameter_bridge|controller_server|planner_server|bt_navigator|amcl|ekf_node" || true
 ```
 
 ---
 
-## 5. Task 4 — Fusão Sensorial EKF (`robot_localization`) e `bringup.launch.py`
+## 3. Reprodução Automatizada das Experiências (E1, E2, Cancelamento e E3)
 
-O ficheiro `ros2_ws/src/trsa_lab2/launch/bringup.launch.py` orquestra o simulador, o EKF (`config/ekf.yaml`), o módulo de mapeamento/localização e o arranque do Nav2 (aguardando que o `nav_check --startup` valide `/clock`, `/scan`, `/odom`, `/map` e a árvore TF antes de lançar os servidores do Nav2).
-
-### Modo 1 — *Wheel-only Baseline* (`wheel_odom_interface` publica `/odom` e TF `odom -> base_footprint`)
+O script `tools/run_experiment.py` automatiza o ciclo completo com cena limpa, espera pela prontidão do Nav2, gravação simultânea do registo BT (`mission_result.json`, `bt_trace.btlog`, cópias exatas dos XML e YAMLs) e verificação física independente (`physical_verification.json`):
 
 ```bash
-ros2 launch trsa_lab2 bringup.launch.py \
-  mode:=localization \
-  map:="$TRSA_ROOT/data/maps/warehouse_map.yaml" \
-  use_ekf:=false \
-  odometry_source:=wheel \
-  navigation:=true
+cd ~/TSA_Lab3
+
+# E1 — Baseline de 1 mesa (Config A: NavFn Dijkstra + RPP)
+python3 tools/run_experiment.py --name E1_baseline_single_table --mission single_table --nav-profile config_a
+
+# E2 / E3 Config A — Missão contínua de 4 mesas (NavFn Dijkstra + RPP)
+python3 tools/run_experiment.py --name E2_four_tables_config_a --mission four_tables --nav-profile config_a
+
+# Traço de cancelamento controlado (SIGINT limpo a meio da missão -> haltTree + cancelamento Nav2 + cmd_vel zero)
+python3 tools/run_experiment.py --name E2_cancel_trace --mission four_tables --nav-profile config_a --cancel-after 35
+
+# E3 Config B — Missão contínua de 4 mesas (SmacPlanner2D + DWBLocalPlanner)
+python3 tools/run_experiment.py --name E3_four_tables_config_b --mission four_tables --nav-profile config_b
 ```
 
-### Modo 2 — *Observer EKF* (`wheel_odom_interface` controla `/odom` + TF; EKF publica em `/odometry/filtered` com `publish_tf:=false`)
-
-```bash
-ros2 launch trsa_lab2 bringup.launch.py \
-  mode:=localization \
-  map:="$TRSA_ROOT/data/maps/warehouse_map.yaml" \
-  use_ekf:=true \
-  odometry_source:=wheel \
-  navigation:=true
-```
-
-Validação e registo comparativo EKF vs Rodas vs Ground Truth:
-
-```bash
-ros2 run trsa_warehouse nav_check
-ros2 run trsa_warehouse fusion_record --duration 150 --ekf-topic /odometry/filtered \
-  --output "$TRSA_ROOT/data/fusion/observer_run"
-```
-
-### Modo 3 — *Active EKF* (`wheel_odom_interface` desligado; `ekf_filter_node` publica `/odom` e TF `odom -> base_footprint`)
-
-```bash
-ros2 launch trsa_lab2 bringup.launch.py \
-  mode:=localization \
-  map:="$TRSA_ROOT/data/maps/warehouse_map.yaml" \
-  use_ekf:=true \
-  odometry_source:=ekf \
-  navigation:=true
-```
-
-Validação e registo comparativo:
-
-```bash
-ros2 run trsa_warehouse nav_check
-ros2 run trsa_warehouse fusion_record --duration 150 --ekf-topic /odom \
-  --output "$TRSA_ROOT/data/fusion/active_run"
-```
+Para correr com janelas gráficas (ex.: gravação de vídeo da E3), acrescentar `--gui true --rviz true`.
 
 ---
 
-## 6. Task 5 — Reprodução das Experiências Controladas (E1 a E4)
+## 4. Inspeção com Groot2
 
-Todos os artefactos das experiências estão arquivados em `data/results/<ensaio>/` (contendo `nav2.yaml`, `ekf.yaml` quando aplicável, `route.yaml`, `action_result.json`, `nav_check.json`, `experiment_meta.json` e o diretório `rosbag/`) e em `data/fusion/`.
+- **Edição / visualização estática**: abrir `ros2_ws/src/trsa_lab3/behavior_trees/mission_four_tables.xml` e `transfer_table_subtree.xml` no Groot2.
+- **Monitorização em tempo real**: quando `mission.launch.py` corre com `enable_groot2:=true`, o executável `mission_runner` expõe o `BT::Groot2Publisher` na porta TCP **`1667`** (ligar em Groot2 -> *Real-time Monitor* -> `localhost:1667`).
+- **Registo *offline***: cada diretório de experiência em `data/lab3_results/<ensaio>/` guarda `bt_trace.btlog` (gerado por `BT::FileLogger2`) para reprodução passo a passo das transições de estados da árvore.
 
-### E1 — Planeador Global `NavFn`: Dijkstra (`use_astar: false`) vs A* (`use_astar: true`)
-- **Ensaios**: `data/results/E1a_dijkstra/` e `data/results/E1b_astar/`
-- **Reprodução**:
-  ```bash
-  # Em nav2.yaml definir planner_server.ros__parameters.GridBased.use_astar: false (E1a) ou true (E1b)
-  ros2 launch trsa_lab2 bringup.launch.py mode:=localization \
-    map:="$TRSA_ROOT/data/maps/warehouse_map.yaml" use_ekf:=false odometry_source:=wheel
-  # Noutro terminal, gravar rosbag antes de iniciar a rota:
-  ros2 bag record -o "$TRSA_ROOT/data/results/E1a_dijkstra/rosbag" \
-    /clock /tf /tf_static /scan /odom /wheel/odom /ground_truth/odom /cmd_vel /plan /local_plan
-  # Executar a rota:
-  ros2 run trsa_lab2 route_client --route "$TRSA_ROOT/data/route.yaml" \
-    --output "$TRSA_ROOT/data/results/E1a_dijkstra/action_result.json"
-  ```
+---
 
-### E2 — Raios de Inflação dos Costmaps (`inflation_radius: 0.35 m` vs `0.75 m`)
-- **Ensaios**: `data/results/E2a_inflation_035/` e `data/results/E2b_inflation_075/`
-- **Reprodução**:
-  Alterar `inflation_layer.inflation_radius` em `local_costmap` e `global_costmap` no `nav2.yaml` para `0.35` (**E2a**) e `0.75` (**E2b**), mantendo os restantes parâmetros iguais a **E1a**.
+## 5. Artefactos Guardados por Experiência
 
-### E3 — Modos de Odometria e Fusão EKF sob Deriva das Rodas (`sensor_profile:=wheel_drift`)
-- **Ensaios**:
-  - `data/results/E3a_wheel_only/` (`use_ekf:=false odometry_source:=wheel sensor_profile:=wheel_drift`)
-  - `data/results/E3b_observer_ekf/` (`use_ekf:=true odometry_source:=wheel sensor_profile:=wheel_drift` + `fusion_record --ekf-topic /odometry/filtered`)
-  - `data/results/E3c_active_ekf/` (`use_ekf:=true odometry_source:=ekf sensor_profile:=wheel_drift` + `fusion_record --ekf-topic /odom`)
-
-### E4 — Cancelamento Deliberado e Timeout com Paragem Segura Verificada
-- **Ensaios**:
-  - `data/results/E4a_cancel_in_motion/`: cancelamento explícito em movimento (`--cancel-after 12.0`):
-    ```bash
-    ros2 run trsa_lab2 route_client --route "$TRSA_ROOT/data/route.yaml" \
-      --cancel-after 12.0 --output "$TRSA_ROOT/data/results/E4a_cancel_in_motion/action_result.json"
-    ```
-  - `data/results/E4b_timeout_and_stop/`: *timeout* deliberado no primeiro segmento (`--timeout 8.0`) seguido de cancelamento automático e paragem com `Twist` zero verificado em `/odom` e `/cmd_vel`:
-    ```bash
-    ros2 run trsa_lab2 route_client --route "$TRSA_ROOT/data/route.yaml" \
-      --timeout 8.0 --output "$TRSA_ROOT/data/results/E4b_timeout_and_stop/action_result.json"
-    ```
+Cada pasta em `data/lab3_results/<ensaio>/` contém:
+- `mission_single_table.xml` ou `mission_four_tables.xml` e `transfer_table_subtree.xml` (XML exato executado)
+- `mission.yaml` e `nav2_config.yaml` (parâmetros exatos de missão, zonas, poses, lift, *footprints* e Nav2)
+- `mission_result.json` (registo da *Behavior Tree*: IDs completados, estados dos slots, *timestamps*, resultados de navegação, feedback fresco de `lift_joint` e confirmação dos *published_footprint* em ambos os costmaps)
+- `physical_verification.json` (verificação física independente baseada nas poses reais no Gazebo: elevação máxima, inclinação máxima, deslocamento, contornos 4-cantos vs limites de `Z1`/`Z2`, folgas entre mesas e erro final em *home*)
+- `bt_trace.btlog`, `mission.log`, `bringup.log` e `verify.log`

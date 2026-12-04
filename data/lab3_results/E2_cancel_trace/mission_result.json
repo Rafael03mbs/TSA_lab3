@@ -1,0 +1,111 @@
+{
+  "allocation_validation": {
+    "checks": [
+      "Z1_A (T1/pallet0) in Z1: outline x=[-2.240,-1.400] y=[-5.110,-3.090] min_inner_margin=0.242m",
+      "Z2_A (T2/pallet3) in Z2: outline x=[-2.240,-1.400] y=[-1.890,0.130] min_inner_margin=0.242m",
+      "Z1_B (T3/pallet4) in Z1: outline x=[-0.940,-0.100] y=[-5.110,-3.090] min_inner_margin=0.417m",
+      "Z2_B (T4/pallet1) in Z2: outline x=[-0.940,-0.100] y=[-1.890,0.130] min_inner_margin=0.415m",
+      "Clearance Z1_A <-> Z2_A = 1.200m",
+      "Clearance Z1_A <-> Z1_B = 0.460m",
+      "Clearance Z1_A <-> Z2_B = 1.285m",
+      "Clearance Z2_A <-> Z1_B = 1.285m",
+      "Clearance Z2_A <-> Z2_B = 0.460m",
+      "Clearance Z1_B <-> Z2_B = 1.200m"
+    ],
+    "errors": [],
+    "valid": true
+  },
+  "bt_xml": "/home/rafa/TSA_Lab3/ros2_ws/install/trsa_lab3/share/trsa_lab3/behavior_trees/mission_four_tables.xml",
+  "completed_ids": [],
+  "failure_reason": "mission_canceled_by_signal",
+  "final_payload_state": "empty",
+  "home_reached": false,
+  "jobs": [
+    {
+      "duration_s": 0.0,
+      "end_sim_s": 0.0,
+      "exit_sim_s": 0.0,
+      "failure_reason": "",
+      "footprint_events": [
+        {
+          "end_sim_s": 15.718,
+          "global_confirmed": true,
+          "global_pub_width_x": 0.6000000238513089,
+          "global_pub_width_y": 0.6700000166998235,
+          "local_confirmed": true,
+          "local_pub_width_x": 0.5999999642499149,
+          "local_pub_width_y": 0.6700000167036234,
+          "mode": "empty",
+          "phase": "pre_pickup_empty",
+          "req_width_x": 0.58,
+          "req_width_y": 0.6499999999999999,
+          "start_sim_s": 14.234
+        }
+      ],
+      "gazebo_model": "pallet0",
+      "last_payload_state": "empty",
+      "lift_events": [],
+      "nav_legs": [
+        {
+          "attempts": 1,
+          "duration_s": 21.572,
+          "end_sim_s": 37.29,
+          "leg_name": "approach_pickup",
+          "note": "",
+          "result": "succeeded",
+          "start_sim_s": 15.718,
+          "target_pose": {
+            "x": 3.84,
+            "y": 1.75,
+            "yaw": -1.5708
+          }
+        },
+        {
+          "attempts": 1,
+          "duration_s": 7.124000000000002,
+          "end_sim_s": 44.414,
+          "leg_name": "enter_under_table",
+          "note": "",
+          "result": "succeeded",
+          "start_sim_s": 37.29,
+          "target_pose": {
+            "x": 3.84,
+            "y": 0.58,
+            "yaw": -1.5708
+          }
+        }
+      ],
+      "pickup_sim_s": 0.0,
+      "release_sim_s": 0.0,
+      "slot_id": "Z1_A",
+      "start_sim_s": 14.234,
+      "status": "active",
+      "stop_events": [
+        {
+          "angular_speed_radps": 4.475967760110583e-05,
+          "confirmed": true,
+          "linear_speed_mps": 0.00023498580590886552,
+          "phase": "pickup_stop",
+          "sim_time_s": 45.118
+        }
+      ],
+      "table_id": "T1",
+      "zone_id": "Z1"
+    }
+  ],
+  "mission_duration_s": 30.986000000000004,
+  "mission_end_sim_s": 45.218,
+  "mission_nav_legs": [],
+  "mission_start_sim_s": 14.232,
+  "mission_status": "canceled",
+  "mission_stop_events": [],
+  "mission_yaml": "/home/rafa/TSA_Lab3/ros2_ws/install/trsa_lab3/share/trsa_lab3/config/mission.yaml",
+  "note": "This file records BT execution, navigation results, lift joint feedback, and costmap footprint confirmations. Physical table verification is recorded separately in physical_verification.json.",
+  "record_type": "behavior_tree_completion_record",
+  "slot_states": {
+    "Z1_A": "reserved",
+    "Z1_B": "free",
+    "Z2_A": "free",
+    "Z2_B": "free"
+  }
+}

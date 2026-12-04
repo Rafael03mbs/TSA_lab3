@@ -1,0 +1,780 @@
+{
+  "allocation_validation": {
+    "checks": [
+      "Z1_A (T1/pallet0) in Z1: outline x=[-2.240,-1.400] y=[-5.110,-3.090] min_inner_margin=0.242m",
+      "Z2_A (T2/pallet3) in Z2: outline x=[-2.240,-1.400] y=[-1.890,0.130] min_inner_margin=0.242m",
+      "Z1_B (T3/pallet4) in Z1: outline x=[-0.940,-0.100] y=[-5.110,-3.090] min_inner_margin=0.417m",
+      "Z2_B (T4/pallet1) in Z2: outline x=[-0.940,-0.100] y=[-1.890,0.130] min_inner_margin=0.415m",
+      "Clearance Z1_A <-> Z2_A = 1.200m",
+      "Clearance Z1_A <-> Z1_B = 0.460m",
+      "Clearance Z1_A <-> Z2_B = 1.285m",
+      "Clearance Z2_A <-> Z1_B = 1.285m",
+      "Clearance Z2_A <-> Z2_B = 0.460m",
+      "Clearance Z1_B <-> Z2_B = 1.200m"
+    ],
+    "errors": [],
+    "valid": true
+  },
+  "bt_xml": "/home/rafa/TSA_Lab3/ros2_ws/install/trsa_lab3/share/trsa_lab3/behavior_trees/mission_four_tables.xml",
+  "completed_ids": [
+    "T1",
+    "T2",
+    "T3",
+    "T4"
+  ],
+  "failure_reason": "",
+  "final_payload_state": "empty",
+  "home_reached": true,
+  "jobs": [
+    {
+      "duration_s": 91.892,
+      "end_sim_s": 107.044,
+      "exit_sim_s": 107.044,
+      "failure_reason": "",
+      "footprint_events": [
+        {
+          "end_sim_s": 15.606,
+          "global_confirmed": true,
+          "global_pub_width_x": 0.5999999745458743,
+          "global_pub_width_y": 0.6699999685937844,
+          "local_confirmed": true,
+          "local_pub_width_x": 0.5999999750830446,
+          "local_pub_width_y": 0.669999969198101,
+          "mode": "empty",
+          "phase": "pre_pickup_empty",
+          "req_width_x": 0.58,
+          "req_width_y": 0.6499999999999999,
+          "start_sim_s": 15.152
+        },
+        {
+          "end_sim_s": 45.462,
+          "global_confirmed": true,
+          "global_pub_width_x": 1.0599999016086072,
+          "global_pub_width_y": 2.2600001768997195,
+          "local_confirmed": true,
+          "local_pub_width_x": 1.0599999610482926,
+          "local_pub_width_y": 2.260000202878769,
+          "mode": "loaded",
+          "phase": "pickup_loaded",
+          "req_width_x": 1.04,
+          "req_width_y": 2.24,
+          "start_sim_s": 45.012
+        },
+        {
+          "end_sim_s": 88.7,
+          "global_confirmed": true,
+          "global_pub_width_x": 0.5999998528413821,
+          "global_pub_width_y": 0.6700000936862158,
+          "local_confirmed": true,
+          "local_pub_width_x": 0.6000000133703531,
+          "local_pub_width_y": 0.6699999618500859,
+          "mode": "empty",
+          "phase": "dropoff_empty",
+          "req_width_x": 0.58,
+          "req_width_y": 0.6499999999999999,
+          "start_sim_s": 88.55
+        }
+      ],
+      "gazebo_model": "pallet0",
+      "last_payload_state": "empty",
+      "lift_events": [
+        {
+          "commanded_m": 0.115,
+          "confirmed": true,
+          "end_sim_s": 45.01,
+          "final_pos_m": 0.10460779708953105,
+          "fresh_samples": 349,
+          "initial_pos_m": 0.00999999999999944,
+          "note": "lift_joint feedback confirmed within tolerance",
+          "phase": "pickup_raise",
+          "start_sim_s": 44.314
+        },
+        {
+          "commanded_m": 0.012,
+          "confirmed": true,
+          "end_sim_s": 88.55,
+          "final_pos_m": 0.022292839199249133,
+          "fresh_samples": 360,
+          "initial_pos_m": 0.1149520104724287,
+          "note": "lift_joint feedback confirmed within tolerance",
+          "phase": "dropoff_lower",
+          "start_sim_s": 87.828
+        }
+      ],
+      "nav_legs": [
+        {
+          "attempts": 1,
+          "duration_s": 21.14,
+          "end_sim_s": 36.746,
+          "leg_name": "approach_pickup",
+          "note": "",
+          "result": "succeeded",
+          "start_sim_s": 15.606,
+          "target_pose": {
+            "x": 3.84,
+            "y": 1.75,
+            "yaw": -1.5708
+          }
+        },
+        {
+          "attempts": 1,
+          "duration_s": 6.839999999999996,
+          "end_sim_s": 43.586,
+          "leg_name": "enter_under_table",
+          "note": "",
+          "result": "succeeded",
+          "start_sim_s": 36.746,
+          "target_pose": {
+            "x": 3.84,
+            "y": 0.58,
+            "yaw": -1.5708
+          }
+        },
+        {
+          "attempts": 1,
+          "duration_s": 29.683999999999997,
+          "end_sim_s": 75.146,
+          "leg_name": "transport_to_aisle",
+          "note": "",
+          "result": "succeeded",
+          "start_sim_s": 45.462,
+          "target_pose": {
+            "x": 1.15,
+            "y": -4.1,
+            "yaw": -3.1415853071795867
+          }
+        },
+        {
+          "attempts": 1,
+          "duration_s": 12.182000000000002,
+          "end_sim_s": 87.328,
+          "leg_name": "enter_dropoff_slot",
+          "note": "",
+          "result": "succeeded",
+          "start_sim_s": 75.146,
+          "target_pose": {
+            "x": -1.82,
+            "y": -4.1,
+            "yaw": -3.1415853071795867
+          }
+        },
+        {
+          "attempts": 1,
+          "duration_s": 17.494,
+          "end_sim_s": 106.194,
+          "leg_name": "withdraw_exit",
+          "note": "",
+          "result": "succeeded",
+          "start_sim_s": 88.7,
+          "target_pose": {
+            "x": 0.85,
+            "y": -4.1,
+            "yaw": 0.0
+          }
+        }
+      ],
+      "pickup_sim_s": 45.01,
+      "release_sim_s": 88.55,
+      "slot_id": "Z1_A",
+      "start_sim_s": 15.152,
+      "status": "completed",
+      "stop_events": [
+        {
+          "angular_speed_radps": 0.0001963902185765116,
+          "confirmed": true,
+          "linear_speed_mps": 0.0003152694586556387,
+          "phase": "pickup_stop",
+          "sim_time_s": 44.314
+        },
+        {
+          "angular_speed_radps": 0.00034013683619723716,
+          "confirmed": true,
+          "linear_speed_mps": 0.0005270302242203556,
+          "phase": "dropoff_stop",
+          "sim_time_s": 87.828
+        },
+        {
+          "angular_speed_radps": 0.00015876236676985514,
+          "confirmed": true,
+          "linear_speed_mps": 0.00023694215922652565,
+          "phase": "exit",
+          "sim_time_s": 107.044
+        }
+      ],
+      "table_id": "T1",
+      "zone_id": "Z1"
+    },
+    {
+      "duration_s": 85.756,
+      "end_sim_s": 192.804,
+      "exit_sim_s": 192.804,
+      "failure_reason": "",
+      "footprint_events": [
+        {
+          "end_sim_s": 107.25,
+          "global_confirmed": true,
+          "global_pub_width_x": 0.5999998244949382,
+          "global_pub_width_y": 0.6699999773322719,
+          "local_confirmed": true,
+          "local_pub_width_x": 0.600000207961114,
+          "local_pub_width_y": 0.6700000370772498,
+          "mode": "empty",
+          "phase": "pre_pickup_empty",
+          "req_width_x": 0.58,
+          "req_width_y": 0.6499999999999999,
+          "start_sim_s": 107.05
+        },
+        {
+          "end_sim_s": 145.46,
+          "global_confirmed": true,
+          "global_pub_width_x": 1.0599999882849784,
+          "global_pub_width_y": 2.260000064409659,
+          "local_confirmed": true,
+          "local_pub_width_x": 1.0599999673646425,
+          "local_pub_width_y": 2.2600000512575726,
+          "mode": "loaded",
+          "phase": "pickup_loaded",
+          "req_width_x": 1.04,
+          "req_width_y": 2.24,
+          "start_sim_s": 145.258
+        },
+        {
+          "end_sim_s": 175.738,
+          "global_confirmed": true,
+          "global_pub_width_x": 0.5999998943519399,
+          "global_pub_width_y": 0.6700001054117706,
+          "local_confirmed": true,
+          "local_pub_width_x": 0.6000000257008774,
+          "local_pub_width_y": 0.6700001760510935,
+          "mode": "empty",
+          "phase": "dropoff_empty",
+          "req_width_x": 0.58,
+          "req_width_y": 0.6499999999999999,
+          "start_sim_s": 175.284
+        }
+      ],
+      "gazebo_model": "pallet3",
+      "last_payload_state": "empty",
+      "lift_events": [
+        {
+          "commanded_m": 0.115,
+          "confirmed": true,
+          "end_sim_s": 145.258,
+          "final_pos_m": 0.10471127827848531,
+          "fresh_samples": 360,
+          "initial_pos_m": 0.012008998920792241,
+          "note": "lift_joint feedback confirmed within tolerance",
+          "phase": "pickup_raise",
+          "start_sim_s": 144.54
+        },
+        {
+          "commanded_m": 0.012,
+          "confirmed": true,
+          "end_sim_s": 175.284,
+          "final_pos_m": 0.022117175689614507,
+          "fresh_samples": 352,
+          "initial_pos_m": 0.11474171193580698,
+          "note": "lift_joint feedback confirmed within tolerance",
+          "phase": "dropoff_lower",
+          "start_sim_s": 174.58
+        }
+      ],
+      "nav_legs": [
+        {
+          "attempts": 1,
+          "duration_s": 28.873999999999995,
+          "end_sim_s": 136.124,
+          "leg_name": "approach_pickup",
+          "note": "",
+          "result": "succeeded",
+          "start_sim_s": 107.25,
+          "target_pose": {
+            "x": 3.84,
+            "y": 0.1,
+            "yaw": -1.5708
+          }
+        },
+        {
+          "attempts": 1,
+          "duration_s": 7.7120000000000175,
+          "end_sim_s": 143.836,
+          "leg_name": "enter_under_table",
+          "note": "",
+          "result": "succeeded",
+          "start_sim_s": 136.124,
+          "target_pose": {
+            "x": 3.84,
+            "y": -1.24,
+            "yaw": -1.5708
+          }
+        },
+        {
+          "attempts": 1,
+          "duration_s": 15.171999999999997,
+          "end_sim_s": 160.632,
+          "leg_name": "transport_to_aisle",
+          "note": "",
+          "result": "succeeded",
+          "start_sim_s": 145.46,
+          "target_pose": {
+            "x": 1.15,
+            "y": -0.88,
+            "yaw": -3.1415853071795867
+          }
+        },
+        {
+          "attempts": 1,
+          "duration_s": 13.245999999999981,
+          "end_sim_s": 173.878,
+          "leg_name": "enter_dropoff_slot",
+          "note": "",
+          "result": "succeeded",
+          "start_sim_s": 160.632,
+          "target_pose": {
+            "x": -1.82,
+            "y": -0.88,
+            "yaw": -3.1415853071795867
+          }
+        },
+        {
+          "attempts": 1,
+          "duration_s": 16.364000000000004,
+          "end_sim_s": 192.102,
+          "leg_name": "withdraw_exit",
+          "note": "",
+          "result": "succeeded",
+          "start_sim_s": 175.738,
+          "target_pose": {
+            "x": 0.85,
+            "y": -0.88,
+            "yaw": 0.0
+          }
+        }
+      ],
+      "pickup_sim_s": 145.258,
+      "release_sim_s": 175.284,
+      "slot_id": "Z2_A",
+      "start_sim_s": 107.048,
+      "status": "completed",
+      "stop_events": [
+        {
+          "angular_speed_radps": 9.133714208585272e-05,
+          "confirmed": true,
+          "linear_speed_mps": 0.00025284748005950143,
+          "phase": "pickup_stop",
+          "sim_time_s": 144.54
+        },
+        {
+          "angular_speed_radps": 0.00011369658367848024,
+          "confirmed": true,
+          "linear_speed_mps": 0.0002675400260762639,
+          "phase": "dropoff_stop",
+          "sim_time_s": 174.58
+        },
+        {
+          "angular_speed_radps": 0.0006167718545287294,
+          "confirmed": true,
+          "linear_speed_mps": 0.0004047090211599778,
+          "phase": "exit",
+          "sim_time_s": 192.804
+        }
+      ],
+      "table_id": "T2",
+      "zone_id": "Z2"
+    },
+    {
+      "duration_s": 66.648,
+      "end_sim_s": 259.454,
+      "exit_sim_s": 259.454,
+      "failure_reason": "",
+      "footprint_events": [
+        {
+          "end_sim_s": 193.208,
+          "global_confirmed": true,
+          "global_pub_width_x": 0.5999999741293511,
+          "global_pub_width_y": 0.6700000353169385,
+          "local_confirmed": true,
+          "local_pub_width_x": 0.5999999571663739,
+          "local_pub_width_y": 0.670000031691299,
+          "mode": "empty",
+          "phase": "pre_pickup_empty",
+          "req_width_x": 0.58,
+          "req_width_y": 0.6499999999999999,
+          "start_sim_s": 192.808
+        },
+        {
+          "end_sim_s": 217.698,
+          "global_confirmed": true,
+          "global_pub_width_x": 1.0600000553375812,
+          "global_pub_width_y": 2.2600000852090987,
+          "local_confirmed": true,
+          "local_pub_width_x": 1.0600000213872607,
+          "local_pub_width_y": 2.260000123061444,
+          "mode": "loaded",
+          "phase": "pickup_loaded",
+          "req_width_x": 1.04,
+          "req_width_y": 2.24,
+          "start_sim_s": 217.598
+        },
+        {
+          "end_sim_s": 245.628,
+          "global_confirmed": true,
+          "global_pub_width_x": 0.5999999612426069,
+          "global_pub_width_y": 0.6700000534192331,
+          "local_confirmed": true,
+          "local_pub_width_x": 0.6000001099290516,
+          "local_pub_width_y": 0.6699999825228504,
+          "mode": "empty",
+          "phase": "dropoff_empty",
+          "req_width_x": 0.58,
+          "req_width_y": 0.6499999999999999,
+          "start_sim_s": 245.528
+        }
+      ],
+      "gazebo_model": "pallet4",
+      "last_payload_state": "empty",
+      "lift_events": [
+        {
+          "commanded_m": 0.115,
+          "confirmed": true,
+          "end_sim_s": 217.596,
+          "final_pos_m": 0.10475719445037172,
+          "fresh_samples": 352,
+          "initial_pos_m": 0.012053986288647076,
+          "note": "lift_joint feedback confirmed within tolerance",
+          "phase": "pickup_raise",
+          "start_sim_s": 216.892
+        },
+        {
+          "commanded_m": 0.012,
+          "confirmed": true,
+          "end_sim_s": 245.528,
+          "final_pos_m": 0.022046573797356563,
+          "fresh_samples": 352,
+          "initial_pos_m": 0.11466455134596139,
+          "note": "lift_joint feedback confirmed within tolerance",
+          "phase": "dropoff_lower",
+          "start_sim_s": 244.824
+        }
+      ],
+      "nav_legs": [
+        {
+          "attempts": 1,
+          "duration_s": 15.199999999999989,
+          "end_sim_s": 208.41,
+          "leg_name": "approach_pickup",
+          "note": "",
+          "result": "succeeded",
+          "start_sim_s": 193.21,
+          "target_pose": {
+            "x": 3.84,
+            "y": -1.65,
+            "yaw": -1.5708
+          }
+        },
+        {
+          "attempts": 1,
+          "duration_s": 7.72999999999999,
+          "end_sim_s": 216.14,
+          "leg_name": "enter_under_table",
+          "note": "",
+          "result": "succeeded",
+          "start_sim_s": 208.41,
+          "target_pose": {
+            "x": 3.84,
+            "y": -3.04,
+            "yaw": -1.5708
+          }
+        },
+        {
+          "attempts": 1,
+          "duration_s": 18.055999999999983,
+          "end_sim_s": 235.754,
+          "leg_name": "transport_to_aisle",
+          "note": "",
+          "result": "succeeded",
+          "start_sim_s": 217.698,
+          "target_pose": {
+            "x": 1.15,
+            "y": -4.1,
+            "yaw": -3.1415853071795867
+          }
+        },
+        {
+          "attempts": 1,
+          "duration_s": 8.368000000000023,
+          "end_sim_s": 244.122,
+          "leg_name": "enter_dropoff_slot",
+          "note": "",
+          "result": "succeeded",
+          "start_sim_s": 235.754,
+          "target_pose": {
+            "x": -0.52,
+            "y": -4.1,
+            "yaw": -3.1415853071795867
+          }
+        },
+        {
+          "attempts": 1,
+          "duration_s": 13.189999999999998,
+          "end_sim_s": 258.818,
+          "leg_name": "withdraw_exit",
+          "note": "",
+          "result": "succeeded",
+          "start_sim_s": 245.628,
+          "target_pose": {
+            "x": 0.85,
+            "y": -4.1,
+            "yaw": 0.0
+          }
+        }
+      ],
+      "pickup_sim_s": 217.596,
+      "release_sim_s": 245.528,
+      "slot_id": "Z1_B",
+      "start_sim_s": 192.806,
+      "status": "completed",
+      "stop_events": [
+        {
+          "angular_speed_radps": 0.0002334698665987136,
+          "confirmed": true,
+          "linear_speed_mps": 0.0002707196982853669,
+          "phase": "pickup_stop",
+          "sim_time_s": 216.892
+        },
+        {
+          "angular_speed_radps": 0.0005341812991113688,
+          "confirmed": true,
+          "linear_speed_mps": 0.00035487217203253503,
+          "phase": "dropoff_stop",
+          "sim_time_s": 244.824
+        },
+        {
+          "angular_speed_radps": 0.00045700119336207593,
+          "confirmed": true,
+          "linear_speed_mps": 0.0002496290194859903,
+          "phase": "exit",
+          "sim_time_s": 259.454
+        }
+      ],
+      "table_id": "T3",
+      "zone_id": "Z1"
+    },
+    {
+      "duration_s": 72.856,
+      "end_sim_s": 332.314,
+      "exit_sim_s": 332.314,
+      "failure_reason": "",
+      "footprint_events": [
+        {
+          "end_sim_s": 259.962,
+          "global_confirmed": true,
+          "global_pub_width_x": 0.5999999882989948,
+          "global_pub_width_y": 0.6700000635302686,
+          "local_confirmed": true,
+          "local_pub_width_x": 0.60000006861603,
+          "local_pub_width_y": 0.6700000481241126,
+          "mode": "empty",
+          "phase": "pre_pickup_empty",
+          "req_width_x": 0.58,
+          "req_width_y": 0.6499999999999999,
+          "start_sim_s": 259.458
+        },
+        {
+          "end_sim_s": 285.696,
+          "global_confirmed": true,
+          "global_pub_width_x": 1.0599998857027377,
+          "global_pub_width_y": 2.2600001495343784,
+          "local_confirmed": true,
+          "local_pub_width_x": 1.0599998113729856,
+          "local_pub_width_y": 2.260000192873747,
+          "mode": "loaded",
+          "phase": "pickup_loaded",
+          "req_width_x": 1.04,
+          "req_width_y": 2.24,
+          "start_sim_s": 285.596
+        },
+        {
+          "end_sim_s": 319.168,
+          "global_confirmed": true,
+          "global_pub_width_x": 0.5999999841518824,
+          "global_pub_width_y": 0.670000051135671,
+          "local_confirmed": true,
+          "local_pub_width_x": 0.6000000511135926,
+          "local_pub_width_y": 0.6700000142034616,
+          "mode": "empty",
+          "phase": "dropoff_empty",
+          "req_width_x": 0.58,
+          "req_width_y": 0.6499999999999999,
+          "start_sim_s": 319.018
+        }
+      ],
+      "gazebo_model": "pallet1",
+      "last_payload_state": "empty",
+      "lift_events": [
+        {
+          "commanded_m": 0.115,
+          "confirmed": true,
+          "end_sim_s": 285.596,
+          "final_pos_m": 0.10477285879033466,
+          "fresh_samples": 352,
+          "initial_pos_m": 0.012071091180325079,
+          "note": "lift_joint feedback confirmed within tolerance",
+          "phase": "pickup_raise",
+          "start_sim_s": 284.89
+        },
+        {
+          "commanded_m": 0.012,
+          "confirmed": true,
+          "end_sim_s": 319.018,
+          "final_pos_m": 0.022199905615699376,
+          "fresh_samples": 352,
+          "initial_pos_m": 0.11483212812738754,
+          "note": "lift_joint feedback confirmed within tolerance",
+          "phase": "dropoff_lower",
+          "start_sim_s": 318.314
+        }
+      ],
+      "nav_legs": [
+        {
+          "attempts": 1,
+          "duration_s": 16.172000000000025,
+          "end_sim_s": 276.134,
+          "leg_name": "approach_pickup",
+          "note": "",
+          "result": "succeeded",
+          "start_sim_s": 259.962,
+          "target_pose": {
+            "x": 3.84,
+            "y": -3.45,
+            "yaw": -1.5708
+          }
+        },
+        {
+          "attempts": 1,
+          "duration_s": 7.954000000000008,
+          "end_sim_s": 284.088,
+          "leg_name": "enter_under_table",
+          "note": "",
+          "result": "succeeded",
+          "start_sim_s": 276.134,
+          "target_pose": {
+            "x": 3.84,
+            "y": -4.83,
+            "yaw": -1.5708
+          }
+        },
+        {
+          "attempts": 1,
+          "duration_s": 23.95999999999998,
+          "end_sim_s": 309.656,
+          "leg_name": "transport_to_aisle",
+          "note": "",
+          "result": "succeeded",
+          "start_sim_s": 285.696,
+          "target_pose": {
+            "x": 1.15,
+            "y": -0.88,
+            "yaw": -3.1415853071795867
+          }
+        },
+        {
+          "attempts": 1,
+          "duration_s": 8.103999999999985,
+          "end_sim_s": 317.76,
+          "leg_name": "enter_dropoff_slot",
+          "note": "",
+          "result": "succeeded",
+          "start_sim_s": 309.656,
+          "target_pose": {
+            "x": -0.52,
+            "y": -0.88,
+            "yaw": -3.1415853071795867
+          }
+        },
+        {
+          "attempts": 1,
+          "duration_s": 12.442000000000007,
+          "end_sim_s": 331.612,
+          "leg_name": "withdraw_exit",
+          "note": "",
+          "result": "succeeded",
+          "start_sim_s": 319.17,
+          "target_pose": {
+            "x": 0.85,
+            "y": -0.88,
+            "yaw": 0.0
+          }
+        }
+      ],
+      "pickup_sim_s": 285.596,
+      "release_sim_s": 319.018,
+      "slot_id": "Z2_B",
+      "start_sim_s": 259.458,
+      "status": "completed",
+      "stop_events": [
+        {
+          "angular_speed_radps": 8.181829534707465e-05,
+          "confirmed": true,
+          "linear_speed_mps": 0.00024139265152615865,
+          "phase": "pickup_stop",
+          "sim_time_s": 284.89
+        },
+        {
+          "angular_speed_radps": 0.00012858666728247738,
+          "confirmed": true,
+          "linear_speed_mps": 0.0004901870266220203,
+          "phase": "dropoff_stop",
+          "sim_time_s": 318.314
+        },
+        {
+          "angular_speed_radps": 0.0002875095427695214,
+          "confirmed": true,
+          "linear_speed_mps": 0.00030540973384439506,
+          "phase": "exit",
+          "sim_time_s": 332.314
+        }
+      ],
+      "table_id": "T4",
+      "zone_id": "Z2"
+    }
+  ],
+  "mission_duration_s": 330.166,
+  "mission_end_sim_s": 345.318,
+  "mission_nav_legs": [
+    {
+      "attempts": 1,
+      "duration_s": 12.046000000000049,
+      "end_sim_s": 344.362,
+      "leg_name": "return_home",
+      "note": "",
+      "result": "succeeded",
+      "start_sim_s": 332.316,
+      "target_pose": {
+        "x": 0.85,
+        "y": 0.0,
+        "yaw": 0.0
+      }
+    }
+  ],
+  "mission_start_sim_s": 15.152,
+  "mission_status": "completed",
+  "mission_stop_events": [
+    {
+      "angular_speed_radps": 3.401077894717015e-05,
+      "confirmed": true,
+      "linear_speed_mps": 2.974540923889266e-05,
+      "phase": "home_final_stop",
+      "sim_time_s": 345.316
+    }
+  ],
+  "mission_yaml": "/home/rafa/TSA_Lab3/ros2_ws/install/trsa_lab3/share/trsa_lab3/config/mission.yaml",
+  "note": "This file records BT execution, navigation results, lift joint feedback, and costmap footprint confirmations. Physical table verification is recorded separately in physical_verification.json.",
+  "record_type": "behavior_tree_completion_record",
+  "slot_states": {
+    "Z1_A": "occupied",
+    "Z1_B": "occupied",
+    "Z2_A": "occupied",
+    "Z2_B": "occupied"
+  }
+}

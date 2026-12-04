@@ -1,0 +1,223 @@
+\documentclass[10.5pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[portuguese]{babel}
+\usepackage[scaled=0.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[scaled=0.86]{inconsolata}
+\usepackage{microtype}
+\usepackage{setspace}
+\setstretch{1.05}
+
+\usepackage[top=1.45cm,bottom=1.45cm,left=1.75cm,right=1.75cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[nobottomtitles*]{titlesec}
+\usepackage[font=small,labelfont=bf,skip=3pt]{caption}
+\usepackage{enumitem}
+\usepackage{hyperref}
+
+\definecolor{accent}{HTML}{1F4E79}
+\definecolor{muted}{HTML}{4A5568}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=accent,
+    urlcolor=accent,
+    citecolor=accent
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.12}
+
+\titleformat{\section}
+  {\large\bfseries\color{accent}}
+  {\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{8pt}{2.5pt}
+
+\titleformat{\subsection}
+  {\normalsize\bfseries\color{accent!85!black}}
+  {\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{5pt}{1.5pt}
+
+\setlist[itemize]{itemsep=1.2pt, topsep=1.2pt, parsep=0pt, leftmargin=1.3em}
+\setlist[enumerate]{itemsep=1.2pt, topsep=1.2pt, parsep=0pt, leftmargin=1.3em}
+
+\begin{document}
+
+\begin{center}
+    {\Large\bfseries\color{accent} Relatório Técnico --- Laboratório 3}\\[2pt]
+    {\large\bfseries\color{accent!90!black} Transporte Autónomo de Mesas em Armazém com Behavior Trees}\\[4pt]
+    {\normalsize Tecnologias para Robótica e Sistemas Autónomos (TRSA 2026/2027) --- FCT NOVA}\\[2pt]
+    {\small\color{muted} Rafael (TRSA) \quad|\quad ROS~2 Jazzy + Gazebo Harmonic + BehaviorTree.CPP 4.10 + Nav2 \quad|\quad Pacote: \texttt{trsa\_lab3}}
+\end{center}
+\vspace{-4pt}
+{\color{accent}\hrule height 1pt}
+\vspace{5pt}
+
+\section{Arquitetura de Missão com Behavior Trees (Arquitetura B)}
+
+Para controlar a missão completa de transporte autónomo de mesas no armazém, selecionámos a \textbf{Arquitetura B (Mission BT dedicado em C++)}, reutilizando integralmente o simulador (\texttt{trsa\_warehouse}), o mapa SLAM gravado (\texttt{data/maps/warehouse\_map.yaml}), o filtro EKF ativo e a localização AMCL desenvolvidos no Laboratório~2.
+
+\subsection{Separação de Processos e Propriedade dos XMLs}
+A separação clara entre orquestração de missão e execução de navegação facilita a depuração, o registo de evidências e a comparação controlada entre políticas de navegação (E3):
+\begin{itemize}
+    \item \textbf{Processo \texttt{trsa\_lab3\_mission\_runner} (C++, pacote \texttt{trsa\_lab3})}: instancia a fábrica \texttt{BT::BehaviorTreeFactory}, regista todos os nós C++ personalizados (\texttt{libtrsa\_lab3\_bt\_nodes.so}), carrega a árvore de missão (\texttt{mission\_single\_table.xml} em E1 ou \texttt{mission\_four\_tables.xml} em E2/E3) e a subárvore reutilizável (\texttt{transfer\_table\_subtree.xml}), e executa o ciclo de \emph{ticks} a 20~Hz enquanto um \texttt{MultiThreadedExecutor} processa subscrições e \emph{callbacks} de ações em paralelo. Expõe ainda \texttt{BT::Groot2Publisher} (porta TCP 1667) para monitorização em tempo real e grava \texttt{bt\_trace.btlog} via \texttt{BT::FileLogger2}.
+    \item \textbf{Processo \texttt{bt\_navigator} (Nav2)}: mantém-se responsável exclusivamente pela execução de objetivos de navegação (\texttt{/navigate\_to\_pose}) usando o XML padrão do Nav2 Jazzy (\texttt{navigate\_to\_pose\_w\_replanning\_and\_recovery.xml}), orquestrando \texttt{planner\_server}, \texttt{controller\_server}, \texttt{behavior\_server}, \texttt{velocity\_smoother} e \texttt{collision\_monitor}. Cada objetivo \texttt{NavigateToPose} pertence ao cliente de ação C++ (\texttt{NavigateToPoseLeaf}) do \emph{mission runner}, que cancela o objetivo no servidor e publica \texttt{/cmd\_vel} nulo em caso de \emph{timeout} ou \texttt{onHalted()}.
+\end{itemize}
+
+\subsection{Estrutura da Árvore, Subárvore Reutilizável e Blackboard}
+A árvore principal (\texttt{MainTree}) executa em \texttt{<Sequence>}: (1)~\texttt{ValidateAndInitMission}, que valida matematicamente a alocação completa antes de qualquer movimento e inicializa o \emph{blackboard}; (2)~\texttt{<Sequence name=\string"TransportFourTables\string">} com quatro invocações parametrizadas da subárvore reutilizável \texttt{<SubTree ID=\string"TransferTable\string">} (uma em E1); (3)~regresso a \texttt{home\_pose} via \texttt{NavigateToPoseLeaf}, verificação de paragem final (\texttt{VerifyStopped}) e registo de conclusão (\texttt{RecordHomeReached}).
+
+Internamente, \texttt{TransferTable} encapsula a sequência completa num \texttt{<Fallback>} com \texttt{<ForceFailure>} com \texttt{<RecordJobFailure/>}: se qualquer passo falhar após esgotar as tentativas limitadas (\texttt{<RetryUntilSuccessful num\_attempts=\string"2\string">}), o motivo de falha é registado, o robô é imobilizado e o estado do slot é atualizado de forma conservadora (libertado apenas se nenhuma mesa foi depositada; mantido ocupado caso contrário), propagando \texttt{FAILURE} para a árvore principal.
+
+\begin{table}[ht!]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Entradas tipadas do Blackboard partilhadas entre os nós C++ da \emph{Behavior Tree}.}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Chave Blackboard} & \textbf{Tipo C++} & \textbf{Escritores} & \textbf{Função na Missão} \\
+\midrule
+\texttt{table\_id}, \texttt{slot\_id} & \texttt{std::string} & Remapeamento XML & Identificador físico da mesa e slot atribuído \\
+\texttt{*\_approach}, \texttt{*\_pickup}, & \texttt{PoseStamped} & \texttt{ValidateAndInitMission} & Poses calibradas no referencial \texttt{map} para \\
+\texttt{*\_pre\_drop}, \texttt{*\_drop}, \texttt{*\_exit} & & & cada transferência (e \texttt{home\_pose}) \\
+\texttt{payload\_state} & \texttt{PayloadState} & \texttt{ValidateAndInit}, \texttt{OperateLift} & \texttt{empty}, \texttt{loaded} ou \texttt{uncertain} (com feedback) \\
+\texttt{completed\_ids} & \texttt{std::set<string>} & \texttt{ValidateAndInit}, \texttt{CommitDelivery} & Conjunto de mesas concluídas (evita duplicação) \\
+\texttt{slot\_states} & \texttt{std::map<str,SlotState>} & \texttt{Init}, \texttt{Reserve}, \texttt{Commit}, \texttt{Fail} & Máquina de estados: \texttt{free} $\to$ \texttt{reserved} $\to$ \texttt{occupied} \\
+\texttt{job\_status}, \texttt{failure\_reason} & \texttt{JobStatus}, \texttt{string} & \texttt{Reserve}, \texttt{Nav}, \texttt{Lift}, \texttt{FP}, \texttt{Fail} & Estado (\texttt{pending/active/completed/failed}) e diagnóstico \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Calibração Geométrica, Seleção de Mesas e Alocação em Z1/Z2}
+
+\subsection{Medições do Modelo das Mesas, Robô e Zonas Amarelas}
+A inspeção direta das malhas SDF/DAE do cenário (\texttt{rack/model.sdf} e \texttt{aws\_robomaker\_warehouse\_GroundB\_01}) cruzada com o mapa SLAM do Lab~2 (\texttt{warehouse\_map.pgm}, resolução $0.05\text{ m/célula}$) forneceu as dimensões exatas:
+\begin{itemize}
+    \item \textbf{Mesas (\texttt{pallet0..pallet5}, modelo \texttt{rack})}: tampo $2.00 \times 0.82\text{ m}$ a $z = 0.435\text{ m}$ (face inferior); 4 pernas de $0.04 \times 0.04\text{ m}$ em $(\pm 0.99, \pm 0.40)\text{ m}$, perfazendo um contorno horizontal exterior de \textbf{$2.02 \times 0.84\text{ m}$}. A abertura livre entre pernas é de \textbf{$1.94\text{ m}$} pelo lado comprido (\emph{broadside}) contra apenas $0.76\text{ m}$ pelos topos.
+    \item \textbf{Robô e plataforma elevatória}: base $0.65 \times 0.58\text{ m}$ (\texttt{[0.30, 0.29], ..., [-0.35, 0.29]}). O topo da plataforma situa-se a $z = 0.409 + q_{\text{lift}}$, deixando $1.7\text{ cm}$ de folga sob a mesa em $q_{\text{lift}}=0.01\text{ m}$ e elevando-a cerca de $8.9\text{ cm}$ do solo quando $q_{\text{lift}}\approx 0.105\text{ m}$ (comando $0.115\text{ m}$).
+    \item \textbf{Zonas amarelas centrais inicialmente vazias}: cada quadrado mede $3.00 \times 3.00\text{ m}$ (contorno exterior) e \textbf{$2.856 \times 2.855\text{ m}$} no interior da faixa amarela:
+    \begin{itemize}
+        \item \textbf{Z1} (esquerda na figura do enunciado): interior $x \in [-2.482, +0.374]\text{ m}$, $y \in [-5.527, -2.672]\text{ m}$.
+        \item \textbf{Z2} (direita na figura do enunciado): interior $x \in [-2.482, +0.374]\text{ m}$, $y \in [-2.305, +0.550]\text{ m}$.
+    \end{itemize}
+\end{itemize}
+
+\subsection{Estratégia de Entrada \emph{Broadside} e Ordem de Execução}
+Escolhemos quatro mesas distintas por ordem \textbf{norte $\to$ sul} (\texttt{T1=pallet0}, \texttt{T2=pallet3}, \texttt{T3=pallet4}, \texttt{T4=pallet1}). Como o espaço a norte de \texttt{pallet0} é amplamente aberto ($y \in [1.0, 3.2]\text{ m}$), ao remover cada mesa de norte para sul, a mesa seguinte fica sempre totalmente acessível pelo lado comprido ($1.94\text{ m}$ de abertura, com $0.68\text{ m}$ de folga lateral para o robô vazio). Ao levantar a mesa transversalmente, o robô transporta-a pelo corredor central ($2.93\text{ m}$ de largura) e entra frontalmente para oeste ($\psi = \pi$) nos slots de \texttt{Z1} e \texttt{Z2}, preenchendo primeiro os slots interiores (\texttt{Z1\_A}, \texttt{Z2\_A} em $x = -1.82\text{ m}$) e depois os exteriores (\texttt{Z1\_B}, \texttt{Z2\_B} em $x = -0.52\text{ m}$). Após pousar a mesa, o robô vazio (raio circunscrito $0.455\text{ m} \ll 1.07\text{ m}$ até às pernas) roda $180^\circ$ sob a mesa e sai diretamente para este até \texttt{exit\_pose} ($x = 0.85\text{ m}$).
+
+\begin{table}[ht!]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Alocação dos 4 trabalhos e poses calibradas no referencial \texttt{map} (\texttt{home\_pose}: $(0.85,\ 0.00,\ 0.00\text{ rad})$).}
+\begin{tabular}{@{}clcccccc@{}}
+\toprule
+\textbf{Job} & \textbf{Mesa (Gazebo)} & \textbf{Slot} & \textbf{Approach} & \textbf{Pickup} & \textbf{Pre-Drop} & \textbf{Dropoff} & \textbf{Exit} \\
+\midrule
+1 & T1 (\texttt{pallet0}) & \texttt{Z1\_A} & $(3.84,\ 1.75,\ -\frac{\pi}{2})$ & $(3.84,\ 0.58,\ -\frac{\pi}{2})$ & $(1.15,-4.10,\pi)$ & $(-1.82,-4.10,\pi)$ & $(0.85,-4.10,0)$ \\
+2 & T2 (\texttt{pallet3}) & \texttt{Z2\_A} & $(3.84,\ 0.10,\ -\frac{\pi}{2})$ & $(3.84,-1.24,\ -\frac{\pi}{2})$ & $(1.15,-0.88,\pi)$ & $(-1.82,-0.88,\pi)$ & $(0.85,-0.88,0)$ \\
+3 & T3 (\texttt{pallet4}) & \texttt{Z1\_B} & $(3.84,-1.65,\ -\frac{\pi}{2})$ & $(3.84,-3.04,\ -\frac{\pi}{2})$ & $(1.15,-4.10,\pi)$ & $(-0.52,-4.10,\pi)$ & $(0.85,-4.10,0)$ \\
+4 & T4 (\texttt{pallet1}) & \texttt{Z2\_B} & $(3.84,-3.45,\ -\frac{\pi}{2})$ & $(3.84,-4.83,\ -\frac{\pi}{2})$ & $(1.15,-0.88,\pi)$ & $(-0.52,-0.88,\pi)$ & $(0.85,-0.88,0)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Antes de iniciar qualquer movimento, \texttt{ValidateAndInitMission} verifica que todas as mesas e slots são distintos, que ambas as zonas \texttt{Z1} e \texttt{Z2} são usadas, que os contornos nominais de todas as mesas têm margem interior mínima $\ge 0.242\text{ m}$ (\texttt{Z1\_A}, \texttt{Z2\_A}) e $\ge 0.415\text{ m}$ (\texttt{Z1\_B}, \texttt{Z2\_B}), e que a folga nominal entre slots na mesma zona é de $0.460\text{ m}$ ($1.200\text{ m}$ entre zonas).
+
+\section{Feedback do Lift, Geometria com Carga e Costmaps}
+
+\subsection{Verificação Fresca de Paragem, Lift e \emph{Footprints}}
+Cada transferência exige evidência fresca antes de transitar de fase:
+\begin{enumerate}
+    \item \textbf{Paragem (\texttt{VerifyStopped})}: aguarda mensagens novas em \texttt{/odom} após a entrada no nó e confirma $|v| \le 0.02\text{ m/s}$ e $|\omega| \le 0.04\text{ rad/s}$ continuamente durante $0.4\text{ s}$ (em tempo simulado \texttt{/clock}).
+    \item \textbf{Controlo do Lift (\texttt{OperateLift})}: publica o alvo em \texttt{/lift/command} ($0.115\text{ m}$ para subir, $0.012\text{ m}$ para baixar), procura \texttt{lift\_joint} por nome em \texttt{/joint\_states} e exige amostras frescas dentro da tolerância ($\pm 0.018\text{ m}$ na subida, contabilizando a ligeira flecha estática sob a mesa de $0.1\text{ kg}$ até $q\approx 0.1047\text{ m}$; $\pm 0.015\text{ m}$ na descida até $q\approx 0.022\text{ m}$) mantidas por $0.5\text{ s}$. Em todas as operações registámos $>349$ amostras frescas por evento.
+    \item \textbf{Alternância de \emph{Footprint} (\texttt{UpdateFootprint})}: publica \texttt{geometry\_msgs/Polygon} em \textbf{ambos} \texttt{/local\_costmap/footprint} e \texttt{/global\_costmap/footprint} e aguarda confirmação fresca em \textbf{ambos} os tópicos \texttt{published\_footprint}. Como os \texttt{published\_footprint} vêm transformados em \texttt{odom} e \texttt{map}, a verificação compara os comprimentos de aresta (invariantes a rotação e translação): \emph{empty} $= 0.60 \times 0.67\text{ m}$ (com \emph{padding} de $0.01\text{ m}$) e \emph{loaded} $= 1.06 \times 2.26\text{ m}$.
+\end{enumerate}
+
+\subsection{Ajustes Críticos de Costmap e Navegação com Carga}
+Os testes empíricos iniciais em Gazebo revelaram três interações decisivas que calibrámos para tornar o transporte 100\% fiável:
+\begin{itemize}
+    \item \textbf{Auto-deteção das pernas transportadas}: o LiDAR (a $z=0.304\text{ m}$) vê as 4 pernas da mesa transportada em $(\pm 0.40, \pm 0.97)\text{ m}$ no referencial \texttt{base\_footprint} (fora do polígono de paragem do \texttt{collision\_monitor}, $0.82 \times 0.70\text{ m}$). Com um ligeiro \emph{offset} de pickup ($\sim 7\text{ cm}$), um \emph{footprint} carregado demasiado justo ($0.92 \times 2.12\text{ m}$) deixou uma perna 1 célula fora do polígono, provocando falsas deteções de colisão no RPP. Apertar o \texttt{SimpleGoalChecker} para $0.08\text{ m} / 0.08\text{ rad}$ e dimensionar o \texttt{loaded\_footprint} para $1.04 \times 2.24\text{ m}$ garantiu que \texttt{footprint\_clearing\_enabled: true} limpa consistentemente as 4 pernas em ambos os costmaps.
+    \item \textbf{Limpeza dinâmica de mesas removidas e marcação de mesas entregues}: no \texttt{global\_costmap}, configurámos a camada de obstáculos com \texttt{combination\_method: 0} (\emph{Overwrite}). Assim, as 4 pernas estáticas gravadas no mapa SLAM do Lab~2 desaparecem do \texttt{global\_costmap} assim que o LiDAR observa espaço livre após a remoção da mesa, enquanto cada mesa depositada em \texttt{Z1}/\texttt{Z2} passa imediatamente a ser marcada como obstáculo para viagens futuras.
+    \item \textbf{Folga de corredor em planeadores 2D}: como \texttt{NavfnPlanner} e \texttt{SmacPlanner2D} planeiam com o raio inscrito ($0.52\text{ m}$), aumentar \texttt{inflation\_radius} do \texttt{global\_costmap} para $1.35\text{ m}$ (\texttt{cost\_scaling\_factor: 1.5}) centra naturalmente as trajetórias carregadas no corredor de $2.93\text{ m}$, evitando cortar cantos rente às mesas por recolher.
+\end{itemize}
+
+\subsection{Separação entre Registo BT e Verificação Física}
+Como uma elevação do \emph{lift} não prova por si só a aquisição nem a colocação física válida da mesa, separámos explicitamente: (a)~\texttt{mission\_result.json}, escrito pelo \texttt{mission\_runner} com o estado do BT, tempos, resultados de navegação, feedback do \emph{lift} e confirmação de \emph{footprints}; e (b)~\texttt{physical\_verification.json}, gerado independentemente pelo utilitário \texttt{verify\_tables.py} a partir das poses físicas reais no Gazebo (\texttt{/world/amazon\_warehouse/dynamic\_pose/info}), avaliando altura máxima elevada ($z_{\max}$), inclinação máxima (\emph{roll/pitch}), deslocamento total, inclusão dos 4 cantos dentro das bordas interiores de \texttt{Z1}/\texttt{Z2} e folga mínima entre pares de mesas.
+
+\section{Resultados Experimentais (E1, E2, Cancelamento e E3)}
+
+Todas as experiências foram executadas a partir de uma cena física completamente limpa, utilizando exatamente o mesmo mapa (\texttt{warehouse\_map.yaml}), alocação de 4 trabalhos, modo de odometria (\textbf{Active EKF}, perfil \texttt{nominal}), limites de velocidade ($v_{\max}=0.30/0.35\text{ m/s}$, $\omega_{\max}=0.60/0.65\text{ rad/s}$, $a_{\max}=0.6\text{ m/s}^2$) e tolerâncias do \emph{goal checker} ($0.08\text{ m} / 0.08\text{ rad}$).
+
+\begin{table}[ht!]
+\centering\small
+\caption{Resumo quantitativo das quatro execuções arquivadas em \texttt{data/lab3\_results/}.}
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+\textbf{Ensaio} & \textbf{Configuração Nav2} & \textbf{Estado BT} & \textbf{Duração} & \textbf{Mesas (Z1/Z2)} & \textbf{Erro médio} & \textbf{Folga mín.} & \textbf{Erro Home} \\
+\midrule
+\textbf{E1} & Config A (NavFn + RPP) & \texttt{completed} & $117.05\text{ s}$ & 1 (1 / 0) & $11.2\text{ cm}$ & --- & $9.8\text{ cm}$ \\
+\textbf{E2 / E3-A} & Config A (NavFn + RPP) & \texttt{completed} & $330.17\text{ s}$ & 4 (2 / 2) & $9.8\text{ cm}$ & $36.3\text{ cm}$ & $14.0\text{ cm}$ \\
+\textbf{Cancel} & Config A (SIGINT @ 35~s) & \texttt{canceled} & $30.99\text{ s}$ & 0 (0 / 0) & --- & --- & --- \\
+\textbf{E3-B} & Config B (Smac2D + DWB) & \texttt{completed} & $539.05\text{ s}$ & 4 (2 / 2) & $16.7\text{ cm}$ & $17.8\text{ cm}$ & $10.6\text{ cm}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{E1 (Baseline de 1 Mesa) e Traço de Cancelamento Controlado}
+Em \textbf{E1} (\texttt{E1\_baseline\_single\_table}), \texttt{T1} (\texttt{pallet0}) foi recolhida, elevada fisicamente até $z_{\max}=0.0893\text{ m}$ (inclinação máxima $0.000\text{ rad}$), transportada $7.23\text{ m}$ até \texttt{Z1\_A} e libertada no solo ($z=0.0003\text{ m}$) com margem interior mínima de $24.4\text{ cm}$ e erro de centro de $11.2\text{ cm}$, regressando o robô vazio a \emph{home} em $117.05\text{ s}$ com 0 \emph{retries}.
+
+No ensaio \texttt{E2\_cancel\_trace}, injetámos um \texttt{SIGINT} limpo aos $35\text{ s}$ de tempo real ($30.99\text{ s}$ simulados), durante a fase de pickup de \texttt{T1}. O \texttt{mission\_runner} invocou \texttt{tree.haltTree()}, cancelou imediatamente a ação ativa no Nav2, publicou velocidade zero em \texttt{/cmd\_vel} e gravou \texttt{mission\_status: \string"canceled\string"}, \texttt{completed\_ids: []} e \texttt{Z1\_A: \string"reserved\string"}, provando paragem segura e coerência de estado sob interrupção externa.
+
+\subsection{E2 e E3: Missão Contínua de 4 Mesas e Comparação Config A vs Config B}
+Em \textbf{E2 / E3-A} (\texttt{NavfnPlanner} Dijkstra + \texttt{RegulatedPurePursuitController}) e em \textbf{E3-B} (\texttt{SmacPlanner2D} A* com suavização + \texttt{DWBLocalPlanner}), as \textbf{quatro mesas distintas foram transferidas numa única missão contínua sem qualquer reinício}, terminando simultaneamente no solo e \textbf{100\% dentro das bordas interiores amarelas} (2 em \texttt{Z1}, 2 em \texttt{Z2}), com 0 \emph{retries} de navegação e regresso verificado a \emph{home}.
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=0.84\textwidth]{data/lab3_results/figures/fig_placements_e3.png}
+\caption{Verificação física independente (poses reais do Gazebo) dos contornos completos das 4 mesas em \texttt{Z1} e \texttt{Z2} e da pose final do robô em \emph{home}: Config A (esquerda) vs Config B (direita). Os retângulos a tracejado cinzento indicam os slots nominais calibrados e as linhas a tracejado amarelo o limite interior das zonas.}
+\end{figure}
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=0.92\textwidth]{data/lab3_results/figures/fig_e3_metrics.png}
+\caption{Comparação emparelhada da experiência E3 por transferência: duração simulada de cada trabalho e regresso a \emph{home} (esquerda) e erro físico de colocação do centro da mesa medido no Gazebo (direita).}
+\end{figure}
+
+\begin{table}[ht!]
+\centering\small
+\caption{Desempenho detalhado por trabalho em E3 (Config A vs Config B): durações das pernas principais e métricas físicas.}
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+& \multicolumn{5}{c}{\textbf{Config A (NavFn Dijkstra + RPP)}} & \multicolumn{5}{c}{\textbf{Config B (SmacPlanner2D + DWB)}} \\
+\cmidrule(lr){2-6}\cmidrule(lr){7-11}
+\textbf{Job (Slot)} & \textbf{Total} & \textbf{Transp.} & \textbf{Exit} & \textbf{Erro} & \textbf{Margem} & \textbf{Total} & \textbf{Transp.} & \textbf{Exit} & \textbf{Erro} & \textbf{Margem} \\
+\midrule
+T1 (\texttt{Z1\_A}) & $91.9\text{ s}$ & $29.7\text{ s}$ & $17.5\text{ s}$ & $11.5\text{ cm}$ & $27.6\text{ cm}$ & $101.7\text{ s}$ & $28.0\text{ s}$ & $24.5\text{ s}$ & $18.4\text{ cm}$ & $36.7\text{ cm}$ \\
+T2 (\texttt{Z2\_A}) & $85.8\text{ s}$ & $15.2\text{ s}$ & $16.4\text{ s}$ & $7.6\text{ cm}$ & $27.0\text{ cm}$ & $146.1\text{ s}$ & $13.2\text{ s}$ & $76.1\text{ s}$ & $5.5\text{ cm}$ & $19.9\text{ cm}$ \\
+T3 (\texttt{Z1\_B}) & $66.7\text{ s}$ & $18.1\text{ s}$ & $13.2\text{ s}$ & $9.2\text{ cm}$ & $37.5\text{ cm}$ & $130.3\text{ s}$ & $16.0\text{ s}$ & $75.5\text{ s}$ & $22.8\text{ cm}$ & $9.4\text{ cm}$ \\
+T4 (\texttt{Z2\_B}) & $72.9\text{ s}$ & $24.0\text{ s}$ & $12.4\text{ s}$ & $10.9\text{ cm}$ & $30.4\text{ cm}$ & $146.9\text{ s}$ & $32.9\text{ s}$ & $75.4\text{ s}$ & $20.2\text{ cm}$ & $31.0\text{ cm}$ \\
+\midrule
+\textbf{Total / Média} & \textbf{330.2 s} & \textbf{21.8 s} & \textbf{14.9 s} & \textbf{9.8 cm} & \textbf{27.0 cm*} & \textbf{539.1 s} & \textbf{22.5 s} & \textbf{62.9 s} & \textbf{16.7 cm} & \textbf{9.4 cm*} \\
+\bottomrule
+\multicolumn{11}{@{}l}{\scriptsize *Valor mínimo entre as 4 mesas. \quad Transporte = perna \texttt{transport\_to\_aisle}; Exit = perna \texttt{withdraw\_exit}.}
+\end{tabular}
+\end{table}
+
+\subsection{Análise de \emph{Tradeoffs} (E3)}
+Os dados de E3 evidenciam \emph{tradeoffs} claros e instrutivos entre as duas políticas de navegação:
+\begin{itemize}
+    \item \textbf{Planeamento global (\texttt{SmacPlanner2D} vs \texttt{NavfnPlanner})}: nas pernas de trânsito carregado \texttt{T1}--\texttt{T3} (\texttt{transport\_to\_aisle}) e entrada sob a mesa (\texttt{enter\_under\_table}), a suavização consciente de custo do \texttt{SmacPlanner2D} (\texttt{cost\_travel\_multiplier: 2.5}) produziu trajetórias ligeiramente mais rápidas ($28.0\text{ s}$ vs $29.7\text{ s}$ em T1; $13.2\text{ s}$ vs $15.2\text{ s}$ em T2; $16.0\text{ s}$ vs $18.1\text{ s}$ em T3), mantendo o robô bem centrado nos corredores.
+    \item \textbf{Controlo local em confinamento (\texttt{RPP} vs \texttt{DWB})}: o principal fator diferenciador ocorreu na retirada vazia sob a mesa (\texttt{withdraw\_exit}), onde o robô precisa de rodar $180^\circ$ no local entre as pernas da mesa recém-pousada. O \textbf{RPP} (\texttt{use\_rotate\_to\_heading: true}) executou uma rotação limpa no eixo e saiu em $12.4$--$17.5\text{ s}$, mantendo $0.000\text{ rad}$ de inclinação máxima em todas as mesas e erro médio de colocação de apenas $9.8\text{ cm}$ (folga mínima $36.3\text{ cm}$). Já o \textbf{DWB} (sem \texttt{RotationShimController}), ao avaliar simultaneamente 7 críticos sobre \emph{rollouts} de velocidade para a frente (\texttt{min\_vel\_x: 0.0}), hesitou na inversão de $180^\circ$ sob as pernas em \texttt{T2}--\texttt{T4}, demorando $75.4$--$76.1\text{ s}$ por saída (ativando recuperações \texttt{Spin}/\texttt{BackUp} do Nav2, o que inclinou momentaneamente \texttt{T4} em $0.205\text{ rad}$ durante a saída e reduziu a folga mínima entre mesas para $17.8\text{ cm}$).
+    \item \textbf{Esforço de afinação (\emph{tuning})}: o RPP exigiu poucos parâmetros intuitivos (\emph{lookahead}, limiar de rotação e regulação por curvatura), enquanto o DWB requer balanceamento sensível entre 7 pesos de críticos e beneficiaria de um \texttt{RotationShimController} para rotações puras em espaço confinado.
+\end{itemize}
+
+\section{Conclusão}
+O pacote C++ \texttt{trsa\_lab3} satisfaz todos os requisitos das experiências \textbf{E1}, \textbf{E2} e \textbf{E3}: a arquitetura de \emph{Mission BT} com subárvore reutilizável \texttt{TransferTable}, validação pré-execução, confirmação fresca de paragem/\emph{lift}/\emph{footprints} e gestão de estados de slots completou integralmente missões contínuas de 4 mesas com verificação física independente (2 mesas em \texttt{Z1} e 2 em \texttt{Z2}, 100\% dentro das bordas interiores amarelas e regresso seguro a \emph{home}). Na comparação emparelhada de \textbf{E3}, a combinação \textbf{Config A (\texttt{NavFn} + \texttt{RPP})} revelou-se $38.7\%$ mais rápida ($330.2\text{ s}$ vs $539.1\text{ s}$), mais precisa ($9.8\text{ cm}$ vs $16.7\text{ cm}$ de erro médio) e com mais do dobro da folga física mínima entre mesas ($36.3\text{ cm}$ vs $17.8\text{ cm}$), oferecendo o melhor equilíbrio entre simplicidade de afinação, robustez e estabilidade da carga.
+
+\end{document}
