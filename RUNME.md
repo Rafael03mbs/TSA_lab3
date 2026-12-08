@@ -1,5 +1,7 @@
 # RUNME — Reproducibility Guide (TRSA Lab 3)
 
+**Grupo**: Rafael Silva (76742) | Francisco Guerreiro (77028) | Sebastião Águas (76951)
+
 Este guia descreve todos os comandos para compilar o *workspace* `~/TSA_Lab3`, validar a alocação geométrica, executar as experiências **E1**, **E2**, **E3** (Config A vs Config B) e o traço de cancelamento controlado, efetuar a reposição completa da cena entre ensaios e inspecionar a *Behavior Tree* no **Groot2**.
 
 ---
